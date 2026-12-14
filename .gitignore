@@ -5,3 +5,10 @@
 /engineering-academy-backup*.json
 node_modules/
 __pycache__/
+
+/engineering-academy/
+/docs/*
+!/docs/architecture.md
+!/docs/content-guide.md
+!/docs/deployment.md
+/tech-log-backup*.json

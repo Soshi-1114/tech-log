@@ -1,0 +1,50 @@
+[
+  {
+    "id": "computer-science",
+    "title": "コンピュータサイエンス"
+  },
+  {
+    "id": "os",
+    "title": "OS・Linux・ターミナル"
+  },
+  {
+    "id": "network",
+    "title": "ネットワーク"
+  },
+  {
+    "id": "web",
+    "title": "Webの仕組み"
+  },
+  {
+    "id": "javascript",
+    "title": "JavaScript・TypeScript"
+  },
+  {
+    "id": "frontend",
+    "title": "フロントエンド"
+  },
+  {
+    "id": "backend",
+    "title": "バックエンド"
+  },
+  {
+    "id": "database",
+    "title": "データベース"
+  },
+  {
+    "id": "design",
+    "title": "ソフトウェア設計・テスト"
+  },
+  {
+    "id": "cloud",
+    "title": "インフラ・クラウド"
+  },
+  {
+    "id": "security",
+    "title": "セキュリティ"
+  },
+  {
+    "id": "sre",
+    "title": "DevOps・SRE"
+  }
+]

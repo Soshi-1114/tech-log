@@ -1,0 +1,427 @@
+[
+  {
+    "id": "chapter-001",
+    "chapter": 1,
+    "title": "コンピュータの仕組みとプログラムの実行原理",
+    "category": "computer-science",
+    "status": "pending",
+    "path": "textbooks/chapter-001/"
+  },
+  {
+    "id": "chapter-002",
+    "chapter": 2,
+    "title": "データの表現と文字コード",
+    "category": "computer-science",
+    "status": "pending",
+    "path": "textbooks/chapter-002/"
+  },
+  {
+    "id": "chapter-003",
+    "chapter": 3,
+    "title": "CPUとメモリ階層",
+    "category": "computer-science",
+    "status": "pending",
+    "path": "textbooks/chapter-003/"
+  },
+  {
+    "id": "chapter-004",
+    "chapter": 4,
+    "title": "データ構造",
+    "category": "computer-science",
+    "status": "pending",
+    "path": "textbooks/chapter-004/"
+  },
+  {
+    "id": "chapter-005",
+    "chapter": 5,
+    "title": "アルゴリズムと計算量",
+    "category": "computer-science",
+    "status": "pending",
+    "path": "textbooks/chapter-005/"
+  },
+  {
+    "id": "chapter-006",
+    "chapter": 6,
+    "title": "第6章",
+    "category": "os",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-007",
+    "chapter": 7,
+    "title": "第7章",
+    "category": "os",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-008",
+    "chapter": 8,
+    "title": "第8章",
+    "category": "os",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-009",
+    "chapter": 9,
+    "title": "第9章",
+    "category": "os",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-010",
+    "chapter": 10,
+    "title": "第10章",
+    "category": "os",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-011",
+    "chapter": 11,
+    "title": "第11章",
+    "category": "network",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-012",
+    "chapter": 12,
+    "title": "第12章",
+    "category": "network",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-013",
+    "chapter": 13,
+    "title": "第13章",
+    "category": "network",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-014",
+    "chapter": 14,
+    "title": "第14章",
+    "category": "network",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-015",
+    "chapter": 15,
+    "title": "第15章",
+    "category": "network",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-016",
+    "chapter": 16,
+    "title": "第16章",
+    "category": "web",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-017",
+    "chapter": 17,
+    "title": "第17章",
+    "category": "web",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-018",
+    "chapter": 18,
+    "title": "第18章",
+    "category": "web",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-019",
+    "chapter": 19,
+    "title": "第19章",
+    "category": "web",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-020",
+    "chapter": 20,
+    "title": "第20章",
+    "category": "web",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-021",
+    "chapter": 21,
+    "title": "第21章",
+    "category": "javascript",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-022",
+    "chapter": 22,
+    "title": "第22章",
+    "category": "javascript",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-023",
+    "chapter": 23,
+    "title": "第23章",
+    "category": "javascript",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-024",
+    "chapter": 24,
+    "title": "第24章",
+    "category": "javascript",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-025",
+    "chapter": 25,
+    "title": "第25章",
+    "category": "javascript",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-026",
+    "chapter": 26,
+    "title": "第26章",
+    "category": "frontend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-027",
+    "chapter": 27,
+    "title": "第27章",
+    "category": "frontend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-028",
+    "chapter": 28,
+    "title": "第28章",
+    "category": "frontend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-029",
+    "chapter": 29,
+    "title": "第29章",
+    "category": "frontend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-030",
+    "chapter": 30,
+    "title": "第30章",
+    "category": "frontend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-031",
+    "chapter": 31,
+    "title": "第31章",
+    "category": "backend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-032",
+    "chapter": 32,
+    "title": "第32章",
+    "category": "backend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-033",
+    "chapter": 33,
+    "title": "第33章",
+    "category": "backend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-034",
+    "chapter": 34,
+    "title": "第34章",
+    "category": "backend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-035",
+    "chapter": 35,
+    "title": "第35章",
+    "category": "backend",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-036",
+    "chapter": 36,
+    "title": "第36章",
+    "category": "database",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-037",
+    "chapter": 37,
+    "title": "第37章",
+    "category": "database",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-038",
+    "chapter": 38,
+    "title": "第38章",
+    "category": "database",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-039",
+    "chapter": 39,
+    "title": "第39章",
+    "category": "database",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-040",
+    "chapter": 40,
+    "title": "第40章",
+    "category": "database",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-041",
+    "chapter": 41,
+    "title": "第41章",
+    "category": "design",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-042",
+    "chapter": 42,
+    "title": "第42章",
+    "category": "design",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-043",
+    "chapter": 43,
+    "title": "第43章",
+    "category": "design",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-044",
+    "chapter": 44,
+    "title": "第44章",
+    "category": "design",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-045",
+    "chapter": 45,
+    "title": "第45章",
+    "category": "design",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-046",
+    "chapter": 46,
+    "title": "第46章",
+    "category": "cloud",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-047",
+    "chapter": 47,
+    "title": "第47章",
+    "category": "cloud",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-048",
+    "chapter": 48,
+    "title": "第48章",
+    "category": "cloud",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-049",
+    "chapter": 49,
+    "title": "第49章",
+    "category": "cloud",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-050",
+    "chapter": 50,
+    "title": "第50章",
+    "category": "cloud",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-051",
+    "chapter": 51,
+    "title": "第51章",
+    "category": "security",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-052",
+    "chapter": 52,
+    "title": "第52章",
+    "category": "security",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-053",
+    "chapter": 53,
+    "title": "第53章",
+    "category": "security",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-054",
+    "chapter": 54,
+    "title": "第54章",
+    "category": "security",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-055",
+    "chapter": 55,
+    "title": "第55章",
+    "category": "security",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-056",
+    "chapter": 56,
+    "title": "第56章",
+    "category": "sre",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-057",
+    "chapter": 57,
+    "title": "第57章",
+    "category": "sre",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-058",
+    "chapter": 58,
+    "title": "第58章",
+    "category": "sre",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-059",
+    "chapter": 59,
+    "title": "第59章",
+    "category": "sre",
+    "status": "pending"
+  },
+  {
+    "id": "chapter-060",
+    "chapter": 60,
+    "title": "第60章",
+    "category": "sre",
+    "status": "pending"
+  }
+]
