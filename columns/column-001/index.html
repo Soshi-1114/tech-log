@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="要素を基準に補足パネルを配置し、表示領域の端で反転させる仕組みを、実際に動くCSSで確かめます。">
+<title>Column 001｜CSS Anchor Positioningの仕組みと活用 | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/columns.css">
+<script type="module" src="../../assets/js/app.js?v=columns-1"></script>
+</head>
+<body data-page="column-001">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>Column 001｜CSS Anchor Positioningの仕組みと活用</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="introduction">
+<h2>スクロールしても補足パネルがずれないようにする</h2>
+<p>ヘルプボタンの隣に補足を表示したいとき、通常の絶対配置では、位置決めの基準は包含ブロックです。ボタンとパネルが別の場所にあると、ボタンの座標を JavaScript で取得し、スクロールやサイズ変更ごとに再計算する実装になりがちです。CSS Anchor Positioning は、基準になる要素と配置する要素の関係を CSS で宣言します。</p>
+<p>CSS Working Group の <a href="https://www.w3.org/TR/2026/WD-css-anchor-position-1-20261210/">2026年12月10日版 Working Draft</a> を基準に、関連付け、配置候補、互換性の順に見ていきます。</p>
+</section>
+<section id="objectives">
+<h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> アンカーとの関連付けと配置指定を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> 表示領域の端で配置候補が切り替わる条件を説明できる</label></p>
+</section>
+<section id="internals">
+<h2>基準を登録して、配置候補を指定する</h2>
+<table><thead><tr><th scope="col">指定</th><th scope="col">役割</th></tr></thead><tbody>
+<tr><td><code>anchor-name</code></td><td>参照される要素に <code>--help</code> のような名前を付ける。</td></tr>
+<tr><td><code>position-anchor</code></td><td>絶対配置または固定配置の要素に、既定のアンカーを指定する。</td></tr>
+<tr><td><code>position-area</code></td><td>アンカーの辺を延長してできる3×3の領域から配置先を選ぶ。横書きでは <code>block-end</code> は下側。</td></tr>
+<tr><td><code>position-try-fallbacks</code></td><td>既定の候補が収まらないときの代替候補を順番に指定する。<code>flip-block</code> はブロック軸で反転する。</td></tr>
+</tbody></table>
+<p>包含ブロックは配置に使える範囲にも関わります。画面の端で必ず反転するとは限らないので、スクロールコンテナーの内側や、上にも下にも十分な余白がない場合を試してください。アンカーの辺を個別に参照するなら、対応する <code>inset</code> プロパティで <code>anchor()</code> を使えます。</p>
+<figure>
+<svg viewBox="0 0 340 125" width="340" role="img" aria-labelledby="anchor-diagram">
+<title id="anchor-diagram">中央のアンカーに対して上側が代替候補、下側が既定候補</title>
+<g fill="none" stroke="currentColor"><rect x="100" y="5" width="140" height="32" rx="5" stroke-dasharray="4 3"/><rect x="105" y="46" width="130" height="32" rx="5"/><rect x="100" y="87" width="140" height="32" rx="5"/></g>
+<g text-anchor="middle" fill="currentColor" font-size="14"><text x="170" y="26">上側の代替候補</text><text x="170" y="67">アンカー</text><text x="170" y="108">下側の既定候補</text></g>
+</svg>
+</figure>
+</section>
+<section id="examples">
+<h2>未対応のブラウザーでも読める補足パネル</h2>
+<p>HTMLでは同じコンテナーにボタンと補足パネルを置きます。初期状態ではパネルを通常の文書の流れに置き、必要な指定を解釈できるブラウザーで位置決めを有効にします。</p>
+<pre><code>&lt;div class="help-region"&gt;
+  &lt;button class="help-trigger" aria-describedby="help-text"&gt;配送日&lt;/button&gt;
+  &lt;p id="help-text" class="help-note"&gt;営業日で数えます。&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+<pre><code>.help-region {
+  position: relative;
+  min-block-size: 10rem;
+  padding-block-start: 3rem;
+}
+.help-note { margin: .5rem; }
+@supports (anchor-name: --help) and (position-anchor: --help)
+  and (position-area: block-end) and (position-try-fallbacks: flip-block) {
+  .help-trigger { anchor-name: --help; }
+  .help-note {
+    position: absolute;
+    position-anchor: --help;
+    position-area: block-end;
+    position-try-fallbacks: flip-block;
+  }
+}</code></pre>
+</section>
+<section id="simulation">
+<h2>実験　下側に収まらないとどうなるか</h2>
+<p>アンカーの高さを78%に動かし、代替候補のチェックを切り替えてください。対応ブラウザーでは CSS が実際に配置し、未対応環境では同じ位置関係を簡易表示します。</p>
+<div class="column-simulation" data-simulation="anchor-position"></div>
+</section>
+<section id="practice">
+<h2>実務での境界条件</h2>
+<ul>
+<li>カードを繰り返す画面では、アンカー名が別のカードに解決されないよう、名前の設計や <code>anchor-scope</code> の対応を確認する。</li>
+<li>Popover API を開閉に使う場合も、アンカー配置が担当するのは位置とサイズ。開閉トリガー、フォーカス、キーボード操作、読み上げは画面全体で検証する。</li>
+<li>拡大表示や翻訳後の長い内容で両側に収まらないときのために、通常フローで表示する設計も用意する。</li>
+</ul>
+</section>
+<section id="check">
+<h2>理解度チェック</h2>
+<details><summary>パネルが既定位置で収まるときにも、反転候補は使われるか？</summary><p>通常は使われません。下側が収まらない状況を作ってから、<code>flip-block</code> の有無を比較します。</p></details>
+</section>
+<section id="references">
+<h2>参考資料</h2>
+<ul><li><a href="https://www.w3.org/TR/2026/WD-css-anchor-position-1-20261210/">W3C CSS Working Group — CSS Anchor Positioning Module Level 1</a></li>
+<li><a href="https://www.w3.org/blog/CSS/2025/05/12/update-on-css-anchor-positioning/">CSS Working Group — Update on CSS Anchor Positioning</a></li>
+<li><a href="https://developer.chrome.com/blog/anchor-positioning-api">Chrome for Developers — CSS anchor positioning</a></li></ul>
+</section>
+</template>
+</body>
+</html>

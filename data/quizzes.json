@@ -260,5 +260,333 @@
         "explanation": "IDをキーにMapを一度構築し、繰り返しgetする。一般的なハッシュベースの実装では前処理O(n)、検索期待O(1)、追加メモリO(n)。更新時の同期や重複IDの扱いにも注意する。"
       }
     ]
+  },
+  {
+    "id": "column-001-quiz",
+    "chapterId": "column-001",
+    "title": "Column 001 理解度テスト",
+    "questions": [
+      {
+        "id": "column-001-q01",
+        "type": "single",
+        "topic": "アンカー名",
+        "prompt": "参照される要素に名前を付けるプロパティはどれですか？",
+        "explanation": "基準に anchor-name を付け、配置する側から position-anchor で参照します。",
+        "options": [
+          {
+            "id": "a",
+            "label": "position-anchor"
+          },
+          {
+            "id": "b",
+            "label": "anchor-name"
+          },
+          {
+            "id": "c",
+            "label": "position-area"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-001-q02",
+        "type": "code",
+        "topic": "配置の反転",
+        "prompt": "横書きで下側の候補が収まらず、上側なら収まります。次のCSSで選ばれる配置はどれですか？",
+        "explanation": "flip-block はブロック方向を反転します。上側の候補が利用可能ならそこに配置されます。",
+        "options": [
+          {
+            "id": "a",
+            "label": "上側"
+          },
+          {
+            "id": "b",
+            "label": "下側"
+          },
+          {
+            "id": "c",
+            "label": "指定により非表示"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "code": "position-area: block-end;\nposition-try-fallbacks: flip-block;"
+      },
+      {
+        "id": "column-001-q03",
+        "type": "multiple",
+        "topic": "実装の役割",
+        "prompt": "本番導入前に確認する項目をすべて選んでください。",
+        "explanation": "位置とUIの操作性はそれぞれ検証します。CSSのアンカー指定はARIA属性を付与しません。",
+        "options": [
+          {
+            "id": "a",
+            "label": "スクロールコンテナーや表示領域の端"
+          },
+          {
+            "id": "b",
+            "label": "フォーカスとキーボード操作"
+          },
+          {
+            "id": "c",
+            "label": "CSSがaria-describedbyを自動で設定すること"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "column-001-q04",
+        "type": "boolean",
+        "topic": "対応ブラウザー",
+        "prompt": "position-area を解釈できれば、position-try-fallbacks も必ず解釈できる。",
+        "explanation": "機能単位で対応が異なる場合があるため、必要な宣言をまとめて確認します。",
+        "options": [
+          {
+            "id": "a",
+            "label": "○"
+          },
+          {
+            "id": "b",
+            "label": "×"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-001-q05",
+        "type": "written",
+        "topic": "段階的な機能追加",
+        "prompt": "未対応環境でも内容を利用できる補足パネルをどう実装しますか？",
+        "model": "通常フローで補足を閲覧できるようにし、必要な宣言の @supports 内でアンカー配置に切り替える。",
+        "rubric": "通常フローなどの代替表示と、必要な機能の検出の両方で1点。片方のみで0.5点。",
+        "explanation": "補足の内容を常に提供しながら、ブラウザーが使える配置機能を有効にします。"
+      }
+    ]
+  },
+  {
+    "id": "column-002-quiz",
+    "chapterId": "column-002",
+    "title": "Column 002 理解度テスト",
+    "questions": [
+      {
+        "id": "column-002-q01",
+        "type": "single",
+        "topic": "AIOの効果",
+        "prompt": "非同期I/Oで重ねられる時間はどれですか？",
+        "explanation": "データへの依存関係を守りながら、独立した読み込み要求を先行発行できます。",
+        "options": [
+          {
+            "id": "a",
+            "label": "クライアントの表示更新"
+          },
+          {
+            "id": "b",
+            "label": "互いに独立した読取りの完了待ち"
+          },
+          {
+            "id": "c",
+            "label": "すべてのロック待ち"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-002-q02",
+        "type": "multiple",
+        "topic": "I/Oの設定",
+        "prompt": "PostgreSQL 18の設定について正しい説明をすべて選んでください。",
+        "explanation": "io_workers は worker 方式のときにだけ効きます。",
+        "options": [
+          {
+            "id": "a",
+            "label": "worker は既定の方式"
+          },
+          {
+            "id": "b",
+            "label": "sync はAIO対象の処理を同期実行"
+          },
+          {
+            "id": "c",
+            "label": "io_workers は io_uring でも必ず使われる"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "column-002-q03",
+        "type": "boolean",
+        "topic": "I/Oの観測",
+        "prompt": "pg_aios の結果が空なら、そのサーバーが直前までAIOを使っていなかったと判断できる。",
+        "explanation": "pg_aios は現在使用中のハンドルを表示します。過去の実行履歴をすべて保持するビューではありません。",
+        "options": [
+          {
+            "id": "a",
+            "label": "○"
+          },
+          {
+            "id": "b",
+            "label": "×"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-002-q04",
+        "type": "single",
+        "topic": "待ち時間のモデル",
+        "prompt": "各要求10 msの読取りが8件あります。3件ずつ同時に処理すると何 msかかりますか？",
+        "explanation": "3件、3件、2件の3組になるため、3 × 10 msです。",
+        "options": [
+          {
+            "id": "a",
+            "label": "20 ms"
+          },
+          {
+            "id": "b",
+            "label": "約26.7 ms"
+          },
+          {
+            "id": "c",
+            "label": "30 ms"
+          }
+        ],
+        "correct": [
+          "c"
+        ]
+      },
+      {
+        "id": "column-002-q05",
+        "type": "written",
+        "topic": "再現可能な比較",
+        "prompt": "sync と worker の効果を比較するときにそろえる条件を二つ、併記する観測項目を一つ挙げてください。",
+        "model": "同じ入力と実行計画を使い、同時負荷とキャッシュ条件もそろえる。経過時間と EXPLAIN (ANALYZE, BUFFERS) のバッファー統計を比較する。",
+        "rubric": "妥当な比較条件が二つ以上あり、経過時間やI/Oの観測項目が一つ以上あれば1点。いずれか一方を満たせば0.5点。",
+        "explanation": "計画、キャッシュ、同時負荷などの変化を切り分けると、実行方式の影響を判断しやすくなります。"
+      }
+    ]
+  },
+  {
+    "id": "column-003-quiz",
+    "chapterId": "column-003",
+    "title": "Column 003 理解度テスト",
+    "questions": [
+      {
+        "id": "column-003-q01",
+        "type": "single",
+        "topic": "理想速度向上率",
+        "prompt": "直列割合20%、4ワーカー、追加時間ゼロの場合の高速化は何倍ですか？",
+        "explanation": "1 ÷ (0.2 + 0.8 ÷ 4) = 2.5です。",
+        "options": [
+          {
+            "id": "a",
+            "label": "2倍"
+          },
+          {
+            "id": "b",
+            "label": "2.5倍"
+          },
+          {
+            "id": "c",
+            "label": "4倍"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-003-q02",
+        "type": "single",
+        "topic": "上限",
+        "prompt": "直列割合10%の固定サイズの処理では、ワーカーを無限に増やす極限の理想高速化は何倍ですか？",
+        "explanation": "並列部分の所要時間がゼロに近づくと、元の10%だけが残ります。",
+        "options": [
+          {
+            "id": "a",
+            "label": "5倍"
+          },
+          {
+            "id": "b",
+            "label": "10倍"
+          },
+          {
+            "id": "c",
+            "label": "無限大"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-003-q03",
+        "type": "multiple",
+        "topic": "モデルの仮定",
+        "prompt": "理想式の前提をすべて選んでください。",
+        "explanation": "理想式は調整オーバーヘッドを省略します。実測との差を調べるときは同期や通信の時間を測ります。",
+        "options": [
+          {
+            "id": "a",
+            "label": "同じ量の仕事を処理する"
+          },
+          {
+            "id": "b",
+            "label": "並列部分を均等に分割できる"
+          },
+          {
+            "id": "c",
+            "label": "同期コストがワーカー数に比例する"
+          }
+        ],
+        "correct": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "id": "column-003-q04",
+        "type": "boolean",
+        "topic": "性能指標",
+        "prompt": "サービスのレプリカを増やしてスループットが倍になれば、1件のレイテンシも必ず半分になる。",
+        "explanation": "独立したリクエストを同時に処理できても、1件のクリティカルパスが短縮されるとは限りません。",
+        "options": [
+          {
+            "id": "a",
+            "label": "○"
+          },
+          {
+            "id": "b",
+            "label": "×"
+          }
+        ],
+        "correct": [
+          "b"
+        ]
+      },
+      {
+        "id": "column-003-q05",
+        "type": "written",
+        "topic": "改善施策の比較",
+        "prompt": "直列200 ms、並列800 ms、4ワーカーの処理があります。8ワーカーへの増設と、直列部分100 ms削減を比較してください。",
+        "model": "増設は200 + 800 / 8 = 300 ms。直列削減は100 + 800 / 4 = 300 ms。理想値は同じで、追加コストと実測で決める。",
+        "rubric": "両方の所要時間が正しく、理想条件で同じと比較できれば1点。片方の計算が正しければ0.5点。",
+        "explanation": "固定の処理を短縮する施策も、ワーカー追加と同じ尺度で比較できます。"
+      }
+    ]
   }
 ]

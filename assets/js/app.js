@@ -1,16 +1,16 @@
 import { el, paragraph, url } from './ui.js';
 import { read, storageStatus } from './progress.js';
 import { navigation } from './navigation.js';
-import { home, textbooks, columns } from './catalog.js';
-import { article } from './article.js';
-import { tests, historyPage } from './quiz.js';
+import { home, textbooks, columns } from './catalog.js?v=columns-1';
+import { article } from './article.js?v=columns-1';
+import { tests, historyPage } from './quiz.js?v=columns-1';
 
 const page = document.body.dataset.page;
 const main = document.querySelector('#main');
 try {
   const datasets = ['curriculum','textbooks','columns','quizzes'];
   const entries = await Promise.all(datasets.map(async name => {
-    const response = await fetch(url(`data/${name}.json`));
+    const response = await fetch(url(`data/${name}.json`), { cache: 'no-cache' });
     if (!response.ok) throw new Error(`${name}: ${response.status}`);
     return [name,await response.json()];
   }));

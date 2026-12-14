@@ -11,7 +11,8 @@ export function validate(value) {
         map(entry.goals ?? {}, item => typeof item === 'boolean')) ||
       !map(value.columns, entry => record(entry) && (!entry.viewedAt || date(entry.viewedAt)) &&
         (entry.bookmarked == null || typeof entry.bookmarked === 'boolean') &&
-        (entry.section == null || id(entry.section))) ||
+        (entry.section == null || id(entry.section)) &&
+        map(entry.goals ?? {}, item => typeof item === 'boolean')) ||
       !Array.isArray(value.attempts) || !value.attempts.every(attempt =>
         record(attempt) && typeof attempt.id === 'string' && id(attempt.quizId) &&
         ['chapter','review','weekly'].includes(attempt.mode) && date(attempt.at) &&

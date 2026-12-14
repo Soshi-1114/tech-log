@@ -1,17 +1,20 @@
 import { el, link, paragraph, chapterLink, chapterLabel, formatDate, copy } from './ui.js';
 import { chapterState, update } from './progress.js';
-import { mountSimulations } from './simulations/index.js';
+import { mountSimulations } from './simulations/index.js?v=columns-1';
 
 export function article(main, item, model, snapshot) {
   const chapter = Boolean(item.chapter);
   const listing = chapter ? 'textbooks/' : 'columns/';
-  const index = model.textbooks.indexOf(item);
+  const series = chapter ? model.textbooks : model.columns.filter(entry => entry.status === 'published' && entry.path)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const index = series.indexOf(item);
+  const neighbor = (entry, label) => chapter ? chapterLink(entry) : link(entry.path, `${label}${entry.title}`);
   const template = document.querySelector('#article-body');
   const content = el('article',{class:'article'},el('h1',{},chapter ? chapterLabel(item) : item.title));
   const nav = el('nav',{class:'article-nav','aria-label':'教材ナビゲーション'});
-  if (chapter && model.textbooks[index - 1]?.path) nav.append(chapterLink(model.textbooks[index - 1]));
+  if (index > 0 && series[index - 1]?.path) nav.append(neighbor(series[index - 1], '前のコラム　'));
   nav.append(link(listing,'一覧へ戻る'));
-  if (chapter && model.textbooks[index + 1]?.path) nav.append(chapterLink(model.textbooks[index + 1]));
+  if (index >= 0 && series[index + 1]?.path) nav.append(neighbor(series[index + 1], '次のコラム　'));
   main.replaceChildren(content,nav);
   if (item.status !== 'published' || !template) {
     content.append(el('span',{class:'tag'},'準備中'),paragraph('教材本文の取り込みをお待ちください。'));
@@ -31,10 +34,18 @@ export function article(main, item, model, snapshot) {
       entry.bookmarked = !entry.bookmarked;
     }
   })}, title);
-  content.append(paragraph(`${formatDate(item.publishedAt)} ／ ${item.readingMinutes ?? '—'}分${chapter ? ` ／ 難易度 ${item.difficulty ?? '—'}` : ''}`,'muted'),
+  const dates = item.scheduledAt ? [
+    `配信予定日 ${item.scheduledAt}`,
+    item.regeneratedAt && `再生成日 ${item.regeneratedAt}`,
+    item.createdAt && `新規作成日 ${item.createdAt}`,
+    `公開日 ${item.publishedAt}`
+  ].filter(Boolean).join(' ／ ') : formatDate(item.publishedAt);
+  content.append(paragraph(`${dates} ／ ${item.readingMinutes ?? '—'}分${item.difficulty != null ? ` ／ 難易度 ${item.difficulty}` : ''}`,'muted'),
     status,meter,template.content.cloneNode(true),toggle);
   if (item.quizId && model.quizzes.some(quiz => quiz.id === item.quizId)) {
-    nav.append(link(`tests/chapter/?quiz=${encodeURIComponent(item.quizId)}`,'理解度テストへ'));
+    const quizLink = () => link(`tests/chapter/?quiz=${encodeURIComponent(item.quizId)}`,'理解度テストへ');
+    nav.append(quizLink());
+    if (!chapter) content.querySelector('#check')?.append(quizLink());
   }
   for (const related of item.relatedChapters ?? []) {
     const match = model.textbooks.find(entry => entry.id === related && entry.path);
@@ -55,7 +66,8 @@ export function article(main, item, model, snapshot) {
   for (const goal of goals) goal.addEventListener('change',() => {
     const checked = goal.checked;
     update(state => {
-      const entry = state.chapters[item.id] ??= { viewedAt:new Date().toISOString() };
+      const entries = chapter ? state.chapters : state.columns;
+      const entry = entries[item.id] ??= { viewedAt:new Date().toISOString() };
       (entry.goals ??= {})[goal.dataset.goal] = checked;
     });
   });

@@ -1,1 +1,76 @@
-[]
+[
+  {
+    "id": "column-001",
+    "title": "Column 001｜CSS Anchor Positioningの仕組みと活用",
+    "category": "フロントエンド",
+    "status": "published",
+    "path": "columns/column-001/",
+    "description": "要素を基準に補足パネルを配置し、表示領域の端で反転させる仕組みを、実際に動くCSSで確かめます。",
+    "difficulty": 3,
+    "readingMinutes": 8,
+    "scheduledAt": "2026-12-08",
+    "regeneratedAt": "2026-12-14",
+    "publishedAt": "2026-12-14",
+    "tags": [
+      "CSS",
+      "Anchor Positioning",
+      "position-area",
+      "Popover",
+      "UI"
+    ],
+    "relatedChapters": [],
+    "quizId": "column-001-quiz"
+  },
+  {
+    "id": "column-002",
+    "title": "Column 002｜PostgreSQLの非同期I/O",
+    "category": "データベース",
+    "status": "published",
+    "path": "columns/column-002/",
+    "description": "PostgreSQL 18で導入された非同期I/Oを題材に、読取り待ちを重ねる効果と、実機での測り方を学びます。",
+    "difficulty": 4,
+    "readingMinutes": 9,
+    "scheduledAt": "2026-12-09",
+    "regeneratedAt": "2026-12-14",
+    "publishedAt": "2026-12-14",
+    "tags": [
+      "PostgreSQL",
+      "非同期I/O",
+      "AIO",
+      "io_uring",
+      "pg_stat_io",
+      "pg_aios"
+    ],
+    "relatedChapters": [
+      "chapter-001",
+      "chapter-003"
+    ],
+    "quizId": "column-002-quiz"
+  },
+  {
+    "id": "column-003",
+    "title": "Column 003｜アムダールの法則とインフラ性能最適化",
+    "category": "インフラ・クラウド",
+    "status": "published",
+    "path": "columns/column-003/",
+    "description": "固定サイズの仕事を例に、並列化の上限を計算し、台数追加と直列処理の短縮を比較します。",
+    "difficulty": 3,
+    "readingMinutes": 9,
+    "scheduledAt": "2026-12-10",
+    "createdAt": "2026-12-14",
+    "publishedAt": "2026-12-14",
+    "tags": [
+      "アムダールの法則",
+      "Amdahl",
+      "並列化",
+      "性能最適化",
+      "レイテンシ",
+      "クリティカルパス"
+    ],
+    "relatedChapters": [
+      "chapter-001",
+      "chapter-005"
+    ],
+    "quizId": "column-003-quiz"
+  }
+]

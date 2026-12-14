@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PostgreSQL 18で導入された非同期I/Oを題材に、読取り待ちを重ねる効果と、実機での測り方を学びます。">
+<title>Column 002｜PostgreSQLの非同期I/O | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/columns.css">
+<script type="module" src="../../assets/js/app.js?v=columns-1"></script>
+</head>
+<body data-page="column-002">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>Column 002｜PostgreSQLの非同期I/O</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="introduction">
+<h2>ディスクの待ち時間を重ねる</h2>
+<p>キャッシュにないページを順に読むとき、前の読取りが終わってから次を発行すると、完了を待つ時間が積み上がります。先に必要になるページが分かる処理なら、複数の読取りを先に発行して待ちを重ねられます。PostgreSQL 18 は非同期I/O（AIO）サブシステムを導入し、シーケンシャルスキャン、ビットマップヒープスキャン、<code>VACUUM</code> などで活用します。</p>
+<p>この記事は導入時の <a href="https://www.postgresql.org/docs/18/release-18.html">PostgreSQL 18 の仕様</a> を扱います。対象バージョンを固定して設定と観測値を比較しましょう。</p>
+</section>
+<section id="objectives">
+<h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> 読取りを重ねる利点と並列クエリとの違いを説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> AIOの設定と観測指標を対応付けられる</label></p>
+</section>
+<section id="internals">
+<h2>発行、完了、データの消費</h2>
+<p>バックエンドは必要な読取りを準備し、実行方式に応じて処理を発行します。データを使う時点でその読取りの完了が必要です。先行する読取りが未完了でも、それに依存しない処理や後続の読取りの発行は進められます。並列クエリは実行計画の仕事を複数のプロセスで分ける仕組みで、AIOは読取り要求の待ち方に関わります。</p>
+<figure>
+<svg viewBox="0 0 350 138" width="350" role="img" aria-labelledby="aio-diagram">
+<title id="aio-diagram">同期はA、B、Cを順番に待機。非同期はA、B、Cを同時発行し、最初の待ち時間に重ねる</title>
+<g fill="currentColor" font-size="13"><text x="4" y="26">同期</text><text x="4" y="62">非同期</text><text x="70" y="130">時間 →</text></g>
+<g fill="none" stroke="currentColor">
+<rect x="70" y="10" width="80" height="23" rx="4"/><rect x="156" y="10" width="80" height="23" rx="4"/><rect x="242" y="10" width="80" height="23" rx="4"/>
+<rect x="70" y="45" width="80" height="20" rx="4"/><rect x="70" y="69" width="80" height="20" rx="4"/><rect x="70" y="93" width="80" height="20" rx="4"/>
+</g>
+<g fill="currentColor" text-anchor="middle" font-size="13"><text x="110" y="26">A</text><text x="196" y="26">B</text><text x="282" y="26">C</text>
+<text x="110" y="60">A</text><text x="110" y="84">B</text><text x="110" y="108">C</text></g>
+</svg>
+<figcaption>固定の待ち時間を仮定した例。実際の完了順や待ち時間はストレージや負荷で変わる。</figcaption>
+</figure>
+</section>
+<section id="settings">
+<h2>PostgreSQL 18の実行方式</h2>
+<table><thead><tr><th scope="col">io_method</th><th scope="col">読取りの実行</th></tr></thead><tbody>
+<tr><td><code>worker</code>（既定値）</td><td>I/Oワーカープロセスに処理を委ねる。<code>io_workers</code> がワーカー数に効く。</td></tr>
+<tr><td><code>io_uring</code></td><td>Linuxの仕組みを利用する。対応する環境とliburingを有効にしたビルドが必要。</td></tr>
+<tr><td><code>sync</code></td><td>AIOの対象となるI/Oを同期実行する。比較条件として使える。</td></tr>
+</tbody></table>
+<p><code>io_method</code> と <code>io_max_concurrency</code> はサーバー起動時の設定です。後者は1プロセスあたり同時実行できるI/Oの上限です。<code>effective_io_concurrency</code> はクエリ実行時に期待するI/O同時性を調整する別の設定で、上限の設定とは役割が異なります。</p>
+</section>
+<section id="simulation">
+<h2>実験　何組の待ち時間に分かれるか</h2>
+<p>要求を同じ待ち時間の組に分けて同時発行するモデルです。初期値では8件×10 msで同期80 ms、4件ずつ2組で非同期20 msになります。同時発行数を3にすると最後の組は2件になり、全体では3組必要です。区切り線は1組の完了を示します。</p>
+<div class="column-simulation" data-simulation="async-io"></div>
+<p>モデルではキャッシュ、CPU、ストレージ帯域、キューの混雑、I/O結合を省略しています。画面の値は実際の高速化の予測には使えません。</p>
+</section>
+<section id="practice">
+<h2>検証環境で実行計画とI/Oを観測する</h2>
+<p>以下の例は、検証用に用意した <code>sample_events</code> を集計します。管理者権限で設定を確認し、同じデータ、実行計画、同時負荷で <code>sync</code> と <code>worker</code> を比較します。</p>
+<pre><code>SHOW server_version;
+SHOW io_method;
+SHOW io_max_concurrency;
+SHOW effective_io_concurrency;
+
+EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)
+SELECT count(*) FROM sample_events;
+
+SELECT backend_type, object, context, reads, read_time
+FROM pg_stat_io
+WHERE reads &gt; 0;
+
+SELECT pid, io_id, state, operation
+FROM pg_aios;</code></pre>
+<p><code>EXPLAIN ANALYZE</code> はクエリを実行します。<code>BUFFERS</code> の PostgreSQL 側の読取りは、OSキャッシュから供給される場合もあります。キャッシュが温まった試行とそうでない試行を分けて繰り返し、実行時間・I/O回数・負荷を比較してください。<code>pg_stat_io</code> は累積統計なので前後の差を取り、読取り時間の集計には <code>track_io_timing</code> を確認します。<code>pg_aios</code> は実行中ハンドルのスナップショットで、空でも短時間のAIOを見逃した可能性があります。</p>
+</section>
+<section id="check">
+<h2>理解度チェック</h2>
+<details><summary>ほぼ全ページが共有バッファーにあるときも、同じ効果が出るか？</summary><p>対象となる読取り待ちが小さいため、効果は限定的です。AIO構成を変える前にバッファー統計と時間の内訳を見ます。</p></details>
+</section>
+<section id="references">
+<h2>参考資料</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/release-18.html">PostgreSQL 18 — Release Notes</a></li>
+<li><a href="https://www.postgresql.org/docs/18/runtime-config-resource.html#RUNTIME-CONFIG-RESOURCE-IO">PostgreSQL 18 — Resource Consumption / I/O</a></li>
+<li><a href="https://www.postgresql.org/docs/18/monitoring-stats.html">PostgreSQL 18 — Monitoring Database Activity</a></li>
+<li><a href="https://www.postgresql.org/docs/18/view-pg-aios.html">PostgreSQL 18 — pg_aios</a></li>
+<li><a href="https://www.postgresql.org/docs/18/sql-explain.html">PostgreSQL 18 — EXPLAIN</a></li></ul>
+</section>
+</template>
+</body>
+</html>

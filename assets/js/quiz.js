@@ -28,9 +28,10 @@ function result(attempt, model, previous) {
     paragraph(`苦手分野　${weak.join('、') || 'なし'}`),
     ...attempt.items.map((item,index) => {
       const chapter = model.textbooks.find(chapter => chapter.id === item.chapterId);
+      const column = model.columns.find(column => column.id === item.chapterId && column.status === 'published');
       return el('details',{class:'group'},el('summary',{},`問${index + 1}　${item.earned === 1 ? '正解' : item.earned === 0 ? '不正解' : '部分点'}　${item.prompt}`),
         paragraph(`回答　${item.answer.join('、') || '未回答'}`),paragraph(`模範解答　${item.model.join('、')}`),
-        item.rubric ? paragraph(`採点基準　${item.rubric}`) : null,paragraph(item.explanation),chapter?.path ? chapterLink(chapter) : null);
+        item.rubric ? paragraph(`採点基準　${item.rubric}`) : null,paragraph(item.explanation),chapter?.path ? chapterLink(chapter) : column?.path ? link(column.path,column.title) : null);
     }),el('p',{},link(quizPath(attempt.mode,attempt.quizId),'再受験する'),'　',link('tests/results/','学習履歴')));
 }
 function session(main, model, snapshot, mode, quizId, questions) {
@@ -100,7 +101,7 @@ function session(main, model, snapshot, mode, quizId, questions) {
   main.append(form,stage);
 }
 export function tests(main, model, snapshot, page) {
-  const quizzes = model.quizzes.filter(quiz => model.textbooks.some(chapter => chapter.quizId === quiz.id && chapter.status === 'published'));
+  const quizzes = model.quizzes.filter(quiz => [...model.textbooks,...model.columns].some(item => item.quizId === quiz.id && item.status === 'published'));
   main.replaceChildren(el('h1',{},modes[page] ?? 'テスト'));
   if (page === 'tests') {
     main.append(el('div',{class:'cards'},Object.entries(modes).map(([mode,label]) =>
@@ -124,7 +125,7 @@ export function tests(main, model, snapshot, page) {
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
   const weak = new Set(reviewItems(data).map(item => item.id));
   const questions = quizzes.flatMap(quiz => quiz.questions
-    .filter(question => page === 'review' ? weak.has(question.id) : [data.chapters[quiz.chapterId]?.viewedAt,data.chapters[quiz.chapterId]?.completedAt]
+    .filter(question => page === 'review' ? weak.has(question.id) : [data.chapters[quiz.chapterId]?.viewedAt,data.chapters[quiz.chapterId]?.completedAt,data.columns[quiz.chapterId]?.viewedAt]
       .some(value => value && new Date(value) >= monday) || data.attempts.some(attempt =>
         new Date(attempt.at) >= monday && attempt.items.some(item => item.chapterId === quiz.chapterId)))
     .map(question => ({...question,chapterId:quiz.chapterId}))).slice(0,page === 'weekly' ? 10 : undefined);

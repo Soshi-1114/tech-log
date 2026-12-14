@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="固定サイズの仕事を例に、並列化の上限を計算し、台数追加と直列処理の短縮を比較します。">
+<title>Column 003｜アムダールの法則とインフラ性能最適化 | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/columns.css">
+<script type="module" src="../../assets/js/app.js?v=columns-1"></script>
+</head>
+<body data-page="column-003">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>Column 003｜アムダールの法則とインフラ性能最適化</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="introduction">
+<h2>ワーカーを増やす前に、残る待ち時間を数える</h2>
+<p>夜間集計は1台で1秒。内訳はデータ取得と確定が200 ms、分割可能な集計が800 msだとします。集計を4台に均等に割り当てても、先頭と末尾の200 msは残るので、理想的な完了時間は400 msです。ワーカー4倍に対して完了時間の高速化は2.5倍です。</p>
+<p>Gene Amdahl は1967年の <a href="https://www.cs.cmu.edu/~18742/papers/Amdahl1967.pdf">AFIPS会議論文</a> で、処理の中に残る逐次的な作業が並列化の効果を制限すると論じました。現在のインフラでは、固定サイズの仕事をどこまで短縮できるかを見積もるのに使えます。</p>
+</section>
+<section id="objectives">
+<h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> 直列割合とワーカー数から理想速度向上率を求められる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> 並列化と直列処理の改善を計測で比較できる</label></p>
+</section>
+<section id="foundations">
+<h2>式を実行時間から組み立てる</h2>
+<p>同じ入力を1台で処理する時間を <var>T₁</var>、そのうち直列部分の割合を <var>s</var>、ワーカー数を <var>N</var> と置きます。残りの割合 <var>1 − s</var> を均等に分け、通信や同期の追加時間をゼロと仮定します。</p>
+<pre><code>T(N) = T₁ × [s + (1 − s) / N]
+S(N) = T₁ / T(N) = 1 / [s + (1 − s) / N]
+N → ∞ のとき、s &gt; 0 なら S(N) → 1 / s</code></pre>
+<table><thead><tr><th scope="col">ワーカー数</th><th scope="col">所要時間（s = 20%）</th><th scope="col">高速化</th></tr></thead><tbody>
+<tr><td>1台</td><td>1,000 ms</td><td>1倍</td></tr><tr><td>4台</td><td>400 ms</td><td>2.5倍</td></tr><tr><td>8台</td><td>300 ms</td><td>約3.33倍</td></tr><tr><td>無限に増やした極限</td><td>200 ms</td><td>5倍</td></tr>
+</tbody></table>
+<p>並列部分を特定の最適化で <var>k</var> 倍速くするときも、式の <var>N</var> を <var>k</var> に置き換えれば同じ考え方を使えます。全工程の10%を10倍にしても、全体は約1.10倍です。</p>
+<figure>
+<svg viewBox="0 0 350 106" width="350" role="img" aria-labelledby="amdahl-diagram">
+<title id="amdahl-diagram">元の1000 msと4台の400 msを比較。直列200 msは共通で、並列部分が800 msから200 msに減る</title>
+<g fill="currentColor" font-size="13"><text x="3" y="32">1台</text><text x="3" y="72">4台</text><text x="52" y="101">紫＝直列　青＝並列部分</text></g>
+<g><rect x="52" y="14" width="55" height="22" fill="#7963c5"/><rect x="107" y="14" width="220" height="22" fill="#2457dc"/><rect x="52" y="54" width="55" height="22" fill="#7963c5"/><rect x="107" y="54" width="55" height="22" fill="#2457dc"/></g>
+</svg>
+</figure>
+</section>
+<section id="simulation">
+<h2>実験　台数追加と直列部分の改善を比べる</h2>
+<p>合計1,000 msのうち直列部分が20%の状態で、4台から8台に増やすと100 ms短縮します。直列時間そのものを短縮する施策と比較する場合は、例えば200 msの直列処理を100 msにすると4台で300 msになります。この計算では並列部分800 msを固定します。下のスライダーで直列の割合を変える操作は、合計1,000 msの別の仕事を比べるものです。</p>
+<div class="column-simulation" data-simulation="amdahl"></div>
+<p>紫は直列、青は並列部分、橙は調整時間です。追加時間を4台で100 msにすると、合計500 ms、実際のモデル上の高速化は2倍です。調整時間はワーカーを増やしたときだけ加えます。理想上限は調整時間ゼロで定義しています。</p>
+</section>
+<section id="practice">
+<h2>インフラの計測に適用する</h2>
+<ol>
+<li>同じ入力件数、同じ負荷条件で、完了時間と1秒あたりの処理件数を別々に計測する。</li>
+<li>トレースから、完了時刻を決める依存関係をたどる。重なったRPCの時間を合計すると、クリティカルパスの時間を過大に見積もる。</li>
+<li>シャード集計の偏り、ロックや共有DB、ファンアウト後の最も遅い応答、ネットワーク費用を調べる。これらが増えると、均等分割の見積もりから外れる。</li>
+<li>改善案を1つずつ比較し、p50・p95・p99、エラー率、スループット、飽和度を同じ負荷で再測定する。複数のサービスのp95を単純に足し合わせる代わりに、エンドツーエンドの分布を計測する。</li>
+</ol>
+<p>固定サイズの1件を早く終えることと、レプリカで別々のリクエストを処理してスループットを増やすことは、それぞれ別の指標で評価します。入力を増やしながら台数を増やす実験では、ここで使った固定サイズという前提が変わります。</p>
+</section>
+<section id="check">
+<h2>理解度チェック</h2>
+<details><summary>直列割合が25%なら、理想的な高速化の上限はいくつか？</summary><p>4倍です。並列部分をどれだけ短縮しても、元の時間の25%が残ります。</p></details>
+</section>
+<section id="references">
+<h2>参考資料</h2>
+<ul><li><a href="https://www.cs.cmu.edu/~18742/papers/Amdahl1967.pdf">Gene M. Amdahl — Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities（1967年、原論文）</a></li>
+<li><a href="https://sre.google/sre-book/monitoring-distributed-systems/">Google SRE — Monitoring Distributed Systems</a></li></ul>
+</section>
+</template>
+</body>
+</html>

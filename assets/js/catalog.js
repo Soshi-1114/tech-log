@@ -111,11 +111,11 @@ export function columns(main, model, snapshot) {
     const state = snapshot();
     const items = model.columns.filter(item => item.status === 'published' &&
       (!category.value || item.category === category.value) && match(item,query.value))
-      .sort((a,b) => b.publishedAt.localeCompare(a.publishedAt));
+      .sort((a,b) => b.publishedAt.localeCompare(a.publishedAt) || b.id.localeCompare(a.id));
     cards.replaceChildren(...items.map(item => {
       const entry = state.columns[item.id];
       return el('article',{class:'card'},el('small',{},`${item.id}　${item.category}`),el('h3',{},link(item.path,item.title)),
-        paragraph(item.description),el('small',{},`${formatDate(item.publishedAt)} ／ ${item.readingMinutes}分 ／ ${entry?.viewedAt ? '既読' : '未読'}`),
+        paragraph(item.description),el('small',{},`${(item.scheduledAt ? `公開 ${item.publishedAt} ／ 予定 ${item.scheduledAt}` : formatDate(item.publishedAt))} ／ ${item.readingMinutes}分 ／ ${entry?.viewedAt ? '既読' : '未読'}`),
         el('div',{},el('button',{'aria-pressed':String(Boolean(entry?.bookmarked)),onclick:() => update(data => {
           const column = data.columns[item.id] ??= {};
           column.bookmarked = !column.bookmarked;

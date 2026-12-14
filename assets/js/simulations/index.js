@@ -1,4 +1,5 @@
 import { el } from '../ui.js';
+import { anchorPosition, asyncIO, amdahl } from './columns.js';
 
 function bases(node) {
   const base = el('select',{'aria-label':'入力の基数'},[[10,'10進'],[2,'2進'],[16,'16進']].map(([value,label]) => el('option',{value},label)));
@@ -91,7 +92,7 @@ function maxSearch(node){const a=[12,45,8,91,32];steps(node,a.map((v,i)=>'確認
 function binarySearch(node){const a=[3,7,12,18,24,31,38,42,49,55,63,71,78,84,92,99];const mode=el('select',{'aria-label':'探索方法'},['binary','linear'].map(v=>el('option',{value:v},v==='binary'?'二分探索':'線形探索'))),target=el('select',{'aria-label':'探索値'},[...a,100].map(v=>el('option',{value:v},String(v))));target.value='92';const holder=el('div',{});const refresh=()=>{const t=Number(target.value),f=[];if(mode.value==='linear'){for(const v of a){f.push('比較: '+v+(v===t?' 発見':''));if(v===t)break;}}else{let l=0,r=a.length-1;while(l<=r){let m=Math.floor((l+r)/2);f.push('候補: '+a.slice(l,r+1).join(', ')+' / 比較: '+a[m]+(a[m]===t?' 発見':''));if(a[m]===t)break;if(a[m]<t)l=m+1;else r=m-1;}}if(!a.includes(t))f.push('対象なし');holder.replaceChildren();steps(holder,f);};node.append(mode,target,holder);mode.addEventListener('change',refresh);target.addEventListener('change',refresh);refresh();}
 function bubbleSort(node){const a=[5,2,8,1,4,7],f=[];for(let i=0;i<a.length-1;i++){let changed=false;for(let j=0;j<a.length-1-i;j++){f.push(a.join(', ')+' / 比較 '+a[j]+' と '+a[j+1]);if(a[j]>a[j+1]){[a[j],a[j+1]]=[a[j+1],a[j]];changed=true;f.push(a.join(', ')+' / 交換');}}if(!changed)break;}f.push(a.join(', ')+' / 完了');steps(node,f);}
 
-const components = {bases,rounding,unicode,stack:sequence,queue:sequence,amat,cache,"typed-memory":typedMemory,"array-insert":arrayInsert,hash,bst,"max-search":maxSearch,complexity,"binary-search":binarySearch,"bubble-sort":bubbleSort,"map-cost":mapCost,"matrix-memory":matrixMemory};
+const components = { "anchor-position":anchorPosition, "async-io":asyncIO, amdahl, bases,rounding,unicode,stack:sequence,queue:sequence,amat,cache,"typed-memory":typedMemory,"array-insert":arrayInsert,hash,bst,"max-search":maxSearch,complexity,"binary-search":binarySearch,"bubble-sort":bubbleSort,"map-cost":mapCost,"matrix-memory":matrixMemory};
 export function mountSimulations(container) {
   for (const node of container.querySelectorAll('[data-simulation]')) components[node.dataset.simulation]?.(node);
 }

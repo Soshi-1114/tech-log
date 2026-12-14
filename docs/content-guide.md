@@ -2,9 +2,9 @@
 
 1. TXT、Markdown、HTML、JSON の原稿を受け取り、原稿の見出し、表、コード、図解、出典、理解度チェック、模範解答・採点基準を確認します。移行元は Git 管理外の `materials/` に置けます。
 2. `templates/article/index.html` を教材のディレクトリにコピーし、CSS・JS・画像の相対パス、title、`data-page` を調整します。`article-body` テンプレート内に本文を HTML 化します。見出しは `<section id="internals"><h2>…</h2></section>`、目標はラベル付きの `<input type="checkbox" data-goal="goal-01">`、コードは `<pre><code>` を使います。見出しや目標の ID は変更後も維持します。コラムは原稿の見出し構成を使います。
-3. 図解は SVG、操作可能な図解は `assets/js/simulations/` に実装します。基数変換、丸め誤差、文字コード、スタック、キューは `<div data-simulation="bases">` の形式で呼べます。有効な値は `bases`、`rounding`、`unicode`、`stack`、`queue` です。
-4. `data/textbooks.json` または `data/columns.json` に永続 ID、タイトル、概要（description）、分野、公開日（ISO 形式）、読了時間、相対パス、検索タグ、関連章の ID を登録します。教科書には章番号と難易度、コラムにはコラム番号としても使う ID を登録します。原稿と公開情報が揃ったら `status` を `published` にします。
-5. `data/quizzes.json` に `id`、`chapterId`、`title`、5問の `questions` を登録し、教科書の `quizId` に関連付けます。
+3. 図解は SVG、操作可能な図解は `assets/js/simulations/` に実装します。基数変換、丸め誤差、文字コード、スタック、キューは `<div data-simulation="bases">` の形式で呼べます。コラム用の値は `anchor-position`、`async-io`、`amdahl` です。利用できる値は `assets/js/simulations/index.js` の登録を参照してください。
+4. `data/textbooks.json` または `data/columns.json` に永続 ID、タイトル、概要（description）、分野、公開日（ISO 形式）、読了時間、相対パス、検索タグ、関連章の ID を登録します。教科書には章番号と難易度、コラムにはコラム番号としても使う ID を登録します。予定日が実際の公開日（`publishedAt`）と異なる場合は `scheduledAt` を登録し、再生成日は `regeneratedAt`、新規作成日は `createdAt` に記録します。原稿と公開情報が揃ったら `status` を `published` にします。
+5. `data/quizzes.json` に `id`、`chapterId`、`title`、5問の `questions` を登録し、教科書またはコラムの `quizId` に関連付けます。`chapterId` には対象教材のIDを指定します。
 6. ローカル HTTP サーバーで一覧、検索、直接アクセス、モバイル、前後リンク、採点を確認します。公開対象を Git で確認し、コミットと公開 URL の検証を行います。
 
 ## 問題の項目
