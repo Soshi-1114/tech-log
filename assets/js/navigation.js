@@ -11,7 +11,7 @@ export function navigation(page, model, state) {
   const drawer = el('button', { class: 'drawer', 'aria-expanded': 'false', 'aria-controls': 'roadmap', onclick: () => {
     drawer.setAttribute('aria-expanded', String(roadmap.classList.toggle('open')));
   } }, '目次');
-  const dialog = el('dialog', { 'aria-labelledby': 'search-title' });
+  const dialog = el('dialog', { id: 'search-dialog', 'aria-labelledby': 'search-title' });
   const results = el('ul', { class: 'search-results' });
   const feedback = paragraph('');
   feedback.setAttribute('role','status');
@@ -29,8 +29,15 @@ export function navigation(page, model, state) {
   }) }, 'テーマ');
   document.querySelector('#header').append(
     link('', [el('img', { src: url('assets/images/logo.svg'), alt: '' }), 'Engineering Academy'], { class: 'brand' }), nav,
-    el('div', { class: 'actions' }, drawer, el('button', { onclick: () => { dialog.showModal(); search.focus(); } }, '検索'), theme));
+    el('div', { class: 'actions' }, drawer, el('button', { id: 'site-search', 'aria-haspopup': 'dialog', 'aria-controls': 'search-dialog', onclick: () => { dialog.showModal(); search.focus(); } }, '検索'), theme));
   document.querySelector('#footer').append(link('https://github.com/Soshi-1114/tech-log','GitHub'), '　', link('tests/results/','学習データの管理'));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !dialog.open && roadmap.classList.contains('open') && drawer.getClientRects().length) {
+      roadmap.classList.remove('open');
+      drawer.setAttribute('aria-expanded','false');
+      drawer.focus();
+    }
+  });
   const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   let currentState = state;
   function applyTheme() {
@@ -46,8 +53,9 @@ export function navigation(page, model, state) {
     const open = new Map([...roadmap.querySelectorAll('details')].map(item => [item.dataset.id, item.open]));
     const scroll = roadmap.scrollTop;
     const completed = model.textbooks.filter(item => data.chapters[item.id]?.completedAt).length;
-    roadmap.replaceChildren(el('h2', {}, '学習ロードマップ'), paragraph(`${completed} / ${model.textbooks.length}章を完了`, 'muted'),
-      el('progress', { value: completed, max: model.textbooks.length, 'aria-label': '学習進捗' }),
+    roadmap.replaceChildren(el('div',{class:'roadmap-overview'},el('h2', {}, '学習ロードマップ'),
+      paragraph(`${completed} / ${model.textbooks.length}章を完了`, 'muted'),
+      el('progress', { value: completed, max: model.textbooks.length, 'aria-label': '学習進捗' })),
       ...model.curriculum.map((group,index) => {
         const chapters = model.textbooks.filter(chapter => chapter.category === group.id);
         return el('details', { 'data-id': group.id, open: open.get(group.id) ?? (index === 0 || chapters.some(chapter => chapter.id === page)) },

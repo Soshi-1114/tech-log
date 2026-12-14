@@ -1,11 +1,12 @@
 import { el, link, paragraph, panel, select, chapterLink, formatDate, match } from './ui.js';
 import { chapterState, latestAttempt, reviewItems, update } from './progress.js';
 
-const groupName = (model, id) => model.curriculum.find(group => group.id === id)?.title ?? id;
 const latest = entries => entries.filter(entry => entry.status === 'published')
   .sort((a,b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')).slice(0,3);
 const emptyList = (entries, message) => entries.length ? el('ul', {}, entries.map(entry => el('li', {}, entry))) : paragraph(message,'muted');
-const stat = (label,value) => el('div',{class:'stat'},el('small',{},label),el('strong',{},value));
+const stat = (label,value,detail) => el('div',{class:'stat'},el('dt',{},label),el('dd',{},value),detail);
+const listStatus = () => el('p',{class:'list-status muted',role:'status'});
+const publication = item => el('span',{class:'tag','data-status':item.status},item.status === 'published' ? '公開済み' : '準備中');
 export function home(main, model, state) {
   const total = model.textbooks.length;
   const completed = model.textbooks.filter(chapter => state.chapters[chapter.id]?.completedAt).length;
@@ -19,19 +20,27 @@ export function home(main, model, state) {
     ...state.attempts.map(item => ({ label:link('tests/results/',`テスト受験（${item.score}点）`), at:item.at }))
   ].sort((a,b) => b.at.localeCompare(a.at)).slice(0,5);
   const reviews = reviewItems(state);
+  const progress = Math.floor(completed / total * 100);
+  const search = el('button',{type:'button',class:'hero-search',onclick:() => document.querySelector('#site-search').click()},'教材名・キーワードで検索');
   main.replaceChildren(
-    el('section',{class:'hero'},el('h1',{},'学習ダッシュボード'),
+    el('section',{class:'hero'},el('div',{class:'hero-copy'},el('h1',{},'学習ダッシュボード'),
       paragraph('ソフトウェアエンジニアのための12分野・60章。教科書で学び、テストで理解を確かめましょう。'),
-      link(next?.path ?? 'textbooks/',next ? '学習を続ける' : 'ロードマップを見る',{class:'primary'}),
-      paragraph(previous ? [ '最後に閲覧　', chapterLink(previous) ] : '最後に閲覧した教科書はありません。','muted')),
-    el('div',{class:'stats'},stat('学習進捗率',`${Math.floor(completed / total * 100)}%`),stat('学習済み章数',`${completed} / ${total}`),
-      stat('理解度テスト平均（各章の最新得点）',scores.length ? `${Math.round(scores.reduce((sum,score) => sum + score,0) / scores.length)}点` : '未受験')),
-    el('section',{},el('h2',{},'分野別の学習状況'),el('div',{class:'groups'},model.curriculum.map(group => {
-      const chapters = model.textbooks.filter(chapter => chapter.category === group.id);
-      const count = chapters.filter(chapter => state.chapters[chapter.id]?.completedAt).length;
-      return el('div',{class:'card'},link(`textbooks/?category=${group.id}`,group.title),
-        el('progress',{value:count,max:chapters.length,'aria-label':group.title}),el('small',{},`${count} / ${chapters.length}章`));
-    }))),
+      el('div',{class:'hero-actions'},
+        link(next?.path ?? 'textbooks/',next ? '学習を続ける' : '教科書を見る',{class:'primary'}),search),
+      previous ? paragraph(['最後に閲覧した章　',chapterLink(previous)],'hero-recent muted') : null),
+      el('dl',{class:'stats','aria-label':'学習の概要'},
+        stat('学習進捗率',`${progress}%`,el('progress',{value:completed,max:total,'aria-label':'全章の学習進捗'})),
+        stat('学習済み章数',`${completed} / ${total}章`),
+        stat('理解度テスト平均',scores.length ? `${Math.round(scores.reduce((sum,score) => sum + score,0) / scores.length)}点` : '未受験',
+          scores.length ? el('small',{},'各章の最新得点') : null))),
+    el('section',{class:'subject-section'},el('h2',{},'分野別の学習状況'),
+      el('ol',{class:'groups'},model.curriculum.map(group => {
+        const chapters = model.textbooks.filter(chapter => chapter.category === group.id);
+        const count = chapters.filter(chapter => state.chapters[chapter.id]?.completedAt).length;
+        return el('li',{class:'subject'},el('div',{class:'subject-label'},link(`textbooks/?category=${group.id}`,group.title),
+          el('small',{},`${count} / ${chapters.length}章`)),
+          el('progress',{value:count,max:chapters.length,'aria-label':`${group.title}の学習進捗`}));
+      }))),
     el('div',{class:'dashboard'},
       panel('最新の教科書',emptyList(latest(model.textbooks).map(chapterLink),'公開済みの教科書はありません。')),
       panel('最新の技術動向コラム',emptyList(latest(model.columns).map(item => link(item.path,item.title)),'公開済みのコラムはありません。')),
@@ -43,7 +52,8 @@ export function textbooks(main, model, snapshot) {
   category.value = new URLSearchParams(location.search).get('category') ?? '';
   if (category.selectedIndex < 0) category.value = '';
   const status = select('学習状態',[['','すべての学習状態'],...['未学習','学習中','閲覧完了','テスト未受験','要復習','基準到達'].map(x => [x,x])]);
-  const cards = el('div',{class:'cards'});
+  const results = el('div',{class:'chapter-results'});
+  const count = listStatus();
   function refresh() {
     const state = snapshot();
     const chapters = model.textbooks.filter(item => {
@@ -51,19 +61,28 @@ export function textbooks(main, model, snapshot) {
       return (!category.value || category.value === item.category) &&
         (!status.value || [current.reading,current.mastery].includes(status.value));
     });
-    cards.replaceChildren(...chapters.map(chapter => {
-      const state = chapterState(snapshot(),chapter);
-      return el('article',{class:'card'},el('small',{},groupName(model,chapter.category)),
-        el('h3',{},chapterLink(chapter)),chapter.description ? paragraph(chapter.description) : null,
-        el('span',{class:'tag'},chapter.status === 'published' ? '公開済み' : '準備中'),
-        paragraph(`読了 ${chapter.readingMinutes ? chapter.readingMinutes + '分' : '—'} ／ 難易度 ${chapter.difficulty ?? '—'} ／ 配信 ${formatDate(chapter.publishedAt)}`,'muted'),
-        el('small',{},`${state.reading} ／ ${state.mastery}${state.score == null ? '' : `（${state.score}点）`}`));
+    count.textContent = `${chapters.length}章を表示`;
+    results.replaceChildren(...model.curriculum.flatMap(group => {
+      const entries = chapters.filter(item => item.category === group.id);
+      if (!entries.length) return [];
+      return [el('section',{class:'chapter-group','aria-labelledby':`group-${group.id}`},
+        el('h2',{id:`group-${group.id}`},group.title),
+        el('ul',{class:'chapter-list'},entries.map(chapter => {
+          const current = chapterState(state,chapter);
+          return el('li',{class:'chapter-row'},
+            el('div',{class:'chapter-copy'},el('h3',{},chapterLink(chapter)),
+              chapter.description ? paragraph(chapter.description) : null,
+              chapter.status === 'published' ? paragraph(`読了 ${chapter.readingMinutes ? chapter.readingMinutes + '分' : '—'} ／ 難易度 ${chapter.difficulty ?? '—'} ／ 配信 ${formatDate(chapter.publishedAt)}`,'muted') : null),
+            el('div',{class:'chapter-status'},publication(chapter),
+              el('small',{},`${current.reading} ／ ${current.mastery}${current.score == null ? '' : `（${current.score}点）`}`)));
+        })))];
     }));
-    if (!chapters.length) cards.append(paragraph('条件に一致する章がありません。','muted'));
+    if (!chapters.length) results.append(paragraph('条件に一致する章がありません。','notice'));
   }
   category.addEventListener('change',refresh);
   status.addEventListener('change',refresh);
-  main.replaceChildren(el('h1',{},'教科書'),paragraph('第1期の学習ロードマップ'),el('div',{class:'filters'},category,status),cards);
+  main.replaceChildren(el('h1',{},'教科書'),paragraph('第1期の学習ロードマップ','page-intro'),
+    el('div',{class:'filters'},category,status),count,results);
   refresh();
   return refresh;
 }
