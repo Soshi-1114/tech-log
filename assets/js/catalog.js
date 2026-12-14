@@ -1,4 +1,4 @@
-import { el, link, paragraph, panel, select, chapterLink, formatDate, match } from './ui.js';
+import { el, link, paragraph, panel, select, chapterLink, chapterLabel, formatDate, match } from './ui.js';
 import { chapterState, latestAttempt, reviewItems, update } from './progress.js';
 
 const latest = entries => entries.filter(entry => entry.status === 'published')
@@ -7,6 +7,29 @@ const emptyList = (entries, message) => entries.length ? el('ul', {}, entries.ma
 const stat = (label,value,detail) => el('div',{class:'stat'},el('dt',{},label),el('dd',{},value),detail);
 const listStatus = () => el('p',{class:'list-status muted',role:'status'});
 const publication = item => el('span',{class:'tag','data-status':item.status},item.status === 'published' ? '公開済み' : '準備中');
+function roadmap(model, state) {
+  const legend = [['pending','準備中'],['available','公開済み'],['reading','学習中'],['complete','閲覧完了']];
+  return el('section',{class:'subject-section','aria-labelledby':'subject-heading'},
+    el('div',{class:'section-heading'},el('h2',{id:'subject-heading'},'分野別の学習状況'),
+      link('textbooks/','全章を見る')),
+    el('ul',{class:'roadmap-legend','aria-label':'章の状態'},legend.map(([status,label]) =>
+      el('li',{},el('span',{class:'legend-dot','data-state':status,'aria-hidden':'true'}),label))),
+    el('ol',{class:'groups'},model.curriculum.map(group => {
+      const chapters = model.textbooks.filter(chapter => chapter.category === group.id);
+      const count = chapters.filter(chapter => state.chapters[chapter.id]?.completedAt).length;
+      return el('li',{class:'subject'},
+        el('div',{class:'subject-label'},link(`textbooks/?category=${group.id}`,group.title),
+          el('small',{'aria-label':`${chapters.length}章中${count}章を閲覧完了`},`${count} / ${chapters.length}`)),
+        el('ol',{class:'chapter-cells','aria-label':`${group.title}の章`},chapters.map(chapter => {
+          const saved = state.chapters[chapter.id];
+          const status = chapter.status !== 'published' ? 'pending' : saved?.completedAt ? 'complete' : saved ? 'reading' : 'available';
+          const label = `${chapterLabel(chapter)}（${legend.find(([key]) => key === status)[1]}）`;
+          const attrs = {class:'chapter-cell','data-state':status,'aria-label':label,title:label};
+          const number = String(chapter.chapter).padStart(2,'0');
+          return el('li',{},chapter.path ? link(chapter.path,number,attrs) : el('span',attrs,number));
+        })));
+    })));
+}
 export function home(main, model, state) {
   const total = model.textbooks.length;
   const completed = model.textbooks.filter(chapter => state.chapters[chapter.id]?.completedAt).length;
@@ -23,8 +46,8 @@ export function home(main, model, state) {
   const progress = Math.floor(completed / total * 100);
   const search = el('button',{type:'button',class:'hero-search',onclick:() => document.querySelector('#site-search').click()},'教材名・キーワードで検索');
   main.replaceChildren(
-    el('section',{class:'hero'},el('div',{class:'hero-copy'},el('h1',{},'学習ダッシュボード'),
-      paragraph('ソフトウェアエンジニアのための12分野・60章。教科書で学び、テストで理解を確かめましょう。'),
+    el('section',{class:'hero','aria-labelledby':'home-heading'},el('div',{class:'hero-copy'},el('h1',{id:'home-heading'},'エンジニアの学習ダッシュボード'),
+      paragraph('12分野・60章の教科書を読み、テストで理解を確かめる。'),
       el('div',{class:'hero-actions'},
         link(next?.path ?? 'textbooks/',next ? '学習を続ける' : '教科書を見る',{class:'primary'}),search),
       previous ? paragraph(['最後に閲覧した章　',chapterLink(previous)],'hero-recent muted') : null),
@@ -33,14 +56,7 @@ export function home(main, model, state) {
         stat('学習済み章数',`${completed} / ${total}章`),
         stat('理解度テスト平均',scores.length ? `${Math.round(scores.reduce((sum,score) => sum + score,0) / scores.length)}点` : '未受験',
           scores.length ? el('small',{},'各章の最新得点') : null))),
-    el('section',{class:'subject-section'},el('h2',{},'分野別の学習状況'),
-      el('ol',{class:'groups'},model.curriculum.map(group => {
-        const chapters = model.textbooks.filter(chapter => chapter.category === group.id);
-        const count = chapters.filter(chapter => state.chapters[chapter.id]?.completedAt).length;
-        return el('li',{class:'subject'},el('div',{class:'subject-label'},link(`textbooks/?category=${group.id}`,group.title),
-          el('small',{},`${count} / ${chapters.length}章`)),
-          el('progress',{value:count,max:chapters.length,'aria-label':`${group.title}の学習進捗`}));
-      }))),
+    roadmap(model,state),
     el('div',{class:'dashboard'},
       panel('最新の教科書',emptyList(latest(model.textbooks).map(chapterLink),'公開済みの教科書はありません。')),
       panel('最新の技術動向コラム',emptyList(latest(model.columns).map(item => link(item.path,item.title)),'公開済みのコラムはありません。')),
