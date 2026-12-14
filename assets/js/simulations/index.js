@@ -65,7 +65,33 @@ function sequence(node) {
   node.append(form,output);
   refresh();
 }
-const components = {bases,rounding,unicode,stack:sequence,queue:sequence};
+
+function calculator(node, fields, calculate) {
+  const controls = fields.map(([label,type,value,settings]) => {
+    const input = type === 'select' ? el('select',{'aria-label':label},settings.map(v => el('option',{value:v},v))) : el('input',{type,value,'aria-label':label,...settings});
+    input.value = value;
+    node.append(el('label',{},label,' ',input));
+    return input;
+  });
+  const output = el('pre',{role:'status'});
+  const refresh = () => { output.textContent = calculate(...controls.map(c=>c.value)); };
+  node.append(output); node.addEventListener('input',refresh); refresh();
+}
+function amat(node) {calculator(node,[['ヒット率 (%)','range','95',{min:0,max:100}],['追加コスト (ns)','range','100',{min:20,max:200,step:10}]],(h,p)=>'ヒット率 '+h+'% / 追加 '+p+'ns\nAMAT = '+(1+(1-h/100)*p).toFixed(2)+' ns');}
+function typedMemory(node){calculator(node,[['データ件数','number','1000000',{min:0,max:10000000}],['型','select','Float64Array',['Uint8Array','Uint16Array','Int32Array','Float32Array','Float64Array']]],(n,t)=>((Math.max(0,Number(n))*({Uint8Array:1,Uint16Array:2,Int32Array:4,Float32Array:4,Float64Array:8})[t])/1048576).toFixed(2)+' MiB');}
+function matrixMemory(node){calculator(node,[['行列の辺','number','1000',{min:0,max:10000}]],n=>Number(n)**2+' 要素 / '+(Number(n)**2*8/1e6).toFixed(2)+' MB');}
+function complexity(node){calculator(node,[['入力件数 (10の指数)','range','4',{min:1,max:6}],['1処理の時間 (ns)','select','100',['10','100','1000']]],(e,p)=>{const n=10**Number(e);return 'n = '+n+'\n'+[['O(1)',1],['O(log n)',Math.ceil(Math.log2(n))],['O(n)',n],['O(n log n)',Math.ceil(n*Math.log2(n))],['O(n²)',n*n]].map(([k,v])=>k+': '+v.toLocaleString()+' 回 / '+(v*p/1e9).toPrecision(4)+' 秒').join('\n');});}
+function mapCost(node){calculator(node,[['データ件数','number','10000',{min:1}],['検索回数','number','100',{min:1}]],(n,q)=>'配列: '+(Number(n)*Number(q)).toLocaleString()+' 回\nMap構築＋検索: '+(Number(n)+Number(q)).toLocaleString()+' 回（単純化モデル）');}
+function cache(node){let lines=[],hits=0,miss=0;const out=el('pre',{role:'status'});const refresh=(s='未アクセス')=>{out.textContent=s+'\nキャッシュ: '+lines.map(l=>Array.from({length:4},(_,i)=>l*4+i).join(', ')).join(' | ')+'\nHit '+hits+' / Miss '+miss;};node.append(...Array.from({length:16},(_,i)=>el('button',{type:'button',onclick:()=>{const l=Math.floor(i/4),h=lines.includes(l);if(h)hits++;else miss++;lines=[l,...lines.filter(v=>v!==l)].slice(0,2);refresh(i+' → '+(h?'ヒット':'ミス'));}},String(i))),el('button',{type:'button',onclick:()=>{lines=[];hits=miss=0;refresh();}},'リセット'),out);refresh();}
+function arrayInsert(node){let inserted=false;const out=el('pre',{role:'status'});const refresh=()=>{out.textContent=inserted?'[A, X, B, C, D] / 3要素移動':'[A, B, C, D]';};node.append(el('button',{type:'button',onclick:()=>{inserted=!inserted;refresh();}},'Xを挿入 / リセット'),out);refresh();}
+function hash(node){let keys=[17,26,35];const input=el('input',{type:'number',min:0,max:99999999,value:49,'aria-label':'キー'}),out=el('pre',{role:'status'});const refresh=(message='')=>{out.textContent=message+'\n'+Array.from({length:8},(_,i)=>i+': '+keys.filter(k=>k%8===i).join(' → ')).join('\n');};node.append(input,el('button',{type:'button',onclick:()=>{const k=input.valueAsNumber;if(!Number.isInteger(k)||k<0||k>99999999||keys.length>=16)return;if(keys.includes(k)){refresh('登録済み');return;}const collision=keys.some(v=>v%8===k%8);keys.push(k);refresh(collision?'衝突: チェインに追加':'追加');}},'登録'),el('button',{type:'button',onclick:()=>{keys=[17,26,35];refresh();}},'リセット'),out);refresh();}
+function bst(node){calculator(node,[['検索値','select','60',['20','30','40','50','60','70','80','65']]],s=>{const v=Number(s),tree=[50,30,70,20,40,60,80],path=[];let i=0;while(i<tree.length){const t=tree[i];path.push(t);if(t===v)break;i=v<t?i*2+1:i*2+2;}return path.join(' → ')+' / '+path.length+' 回 / '+(path.at(-1)===v?'発見':'なし');});}
+function steps(node,frames){let i=0;const out=el('pre',{role:'status'});const refresh=()=>{out.textContent=frames[i]+'\n'+(i+1)+' / '+frames.length;};node.append(el('button',{type:'button',onclick:()=>{i=Math.max(0,i-1);refresh();}},'戻る'),el('button',{type:'button',onclick:()=>{i=Math.min(frames.length-1,i+1);refresh();}},'次へ'),el('button',{type:'button',onclick:()=>{i=0;refresh();}},'リセット'),out);refresh();}
+function maxSearch(node){const a=[12,45,8,91,32];steps(node,a.map((v,i)=>'確認: '+v+' / 最大: '+Math.max(...a.slice(0,i+1))));}
+function binarySearch(node){const a=[3,7,12,18,24,31,38,42,49,55,63,71,78,84,92,99];const mode=el('select',{'aria-label':'探索方法'},['binary','linear'].map(v=>el('option',{value:v},v==='binary'?'二分探索':'線形探索'))),target=el('select',{'aria-label':'探索値'},[...a,100].map(v=>el('option',{value:v},String(v))));target.value='92';const holder=el('div',{});const refresh=()=>{const t=Number(target.value),f=[];if(mode.value==='linear'){for(const v of a){f.push('比較: '+v+(v===t?' 発見':''));if(v===t)break;}}else{let l=0,r=a.length-1;while(l<=r){let m=Math.floor((l+r)/2);f.push('候補: '+a.slice(l,r+1).join(', ')+' / 比較: '+a[m]+(a[m]===t?' 発見':''));if(a[m]===t)break;if(a[m]<t)l=m+1;else r=m-1;}}if(!a.includes(t))f.push('対象なし');holder.replaceChildren();steps(holder,f);};node.append(mode,target,holder);mode.addEventListener('change',refresh);target.addEventListener('change',refresh);refresh();}
+function bubbleSort(node){const a=[5,2,8,1,4,7],f=[];for(let i=0;i<a.length-1;i++){let changed=false;for(let j=0;j<a.length-1-i;j++){f.push(a.join(', ')+' / 比較 '+a[j]+' と '+a[j+1]);if(a[j]>a[j+1]){[a[j],a[j+1]]=[a[j+1],a[j]];changed=true;f.push(a.join(', ')+' / 交換');}}if(!changed)break;}f.push(a.join(', ')+' / 完了');steps(node,f);}
+
+const components = {bases,rounding,unicode,stack:sequence,queue:sequence,amat,cache,"typed-memory":typedMemory,"array-insert":arrayInsert,hash,bst,"max-search":maxSearch,complexity,"binary-search":binarySearch,"bubble-sort":bubbleSort,"map-cost":mapCost,"matrix-memory":matrixMemory};
 export function mountSimulations(container) {
   for (const node of container.querySelectorAll('[data-simulation]')) components[node.dataset.simulation]?.(node);
 }
