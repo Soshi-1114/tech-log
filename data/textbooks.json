@@ -4,16 +4,47 @@
     "chapter": 1,
     "title": "コンピュータの仕組みとプログラムの実行原理",
     "category": "computer-science",
-    "status": "pending",
-    "path": "textbooks/chapter-001/"
+    "status": "published",
+    "path": "textbooks/chapter-001/",
+    "description": "CPU・メモリ・ストレージ、命令実行、言語処理系、並列処理の基礎を学ぶ。",
+    "difficulty": 2,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-08",
+    "tags": [
+      "CPU",
+      "メモリ",
+      "キャッシュ",
+      "JIT",
+      "並列処理"
+    ],
+    "relatedChapters": [
+      "chapter-002"
+    ],
+    "quizId": "chapter-001-quiz"
   },
   {
     "id": "chapter-002",
     "chapter": 2,
     "title": "データの表現と文字コード",
     "category": "computer-science",
-    "status": "pending",
-    "path": "textbooks/chapter-002/"
+    "status": "published",
+    "path": "textbooks/chapter-002/",
+    "description": "2進数・16進数、整数・浮動小数点、Unicode・文字コードを理解する。",
+    "difficulty": 2,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-09",
+    "tags": [
+      "2進数",
+      "16進数",
+      "IEEE 754",
+      "Unicode",
+      "UTF-8",
+      "UTF-16"
+    ],
+    "relatedChapters": [
+      "chapter-001"
+    ],
+    "quizId": "chapter-002-quiz"
   },
   {
     "id": "chapter-003",
