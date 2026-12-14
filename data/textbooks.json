@@ -121,9 +121,29 @@
   {
     "id": "chapter-006",
     "chapter": 6,
-    "title": "第6章",
+    "title": "OSの役割とカーネル",
     "category": "os",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-006/",
+    "description": "OSの資源管理、カーネル、特権モード、システムコール、I/Oと障害調査を学ぶ。",
+    "difficulty": 2,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-15",
+    "tags": [
+      "OS",
+      "カーネル",
+      "システムコール",
+      "仮想メモリ",
+      "I/O",
+      "macOS",
+      "Linux"
+    ],
+    "relatedChapters": [
+      "chapter-001",
+      "chapter-003",
+      "chapter-005"
+    ],
+    "quizId": "chapter-006-quiz"
   },
   {
     "id": "chapter-007",
