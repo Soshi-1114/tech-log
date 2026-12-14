@@ -5,11 +5,19 @@ const modes = {chapter:'理解度テスト',review:'追加復習テスト',weekl
 const evaluation = score => score >= 90 ? '十分な理解' : score >= 70 ? '概ね理解' : score >= 50 ? '部分的な復習が必要' : '再学習推奨';
 const quizPath = (mode,id) => `tests/${mode}/${mode === 'chapter' ? `?quiz=${encodeURIComponent(id)}` : ''}`;
 
+// Preserve code and identifier case. Only canonical Unicode and spacing are normalized.
+const normalizeAnswer = value => value.normalize('NFC').trim().replace(/\s+/gu,' ');
+export function acceptsWrittenAnswer(question, answer) {
+  const normalized = normalizeAnswer(answer);
+  return normalized.length > 0 && Array.isArray(question.acceptedAnswers) &&
+    question.acceptedAnswers.some(candidate => typeof candidate === 'string' && normalizeAnswer(candidate) === normalized);
+}
+
 export function scoreAnswers(questions, answers, self) {
   return questions.map((question,index) => {
     const answer = answers[index];
     const expected = question.type === 'written' ? [question.model] : question.correct.map(id => question.options.find(option => option.id === id).label);
-    const earned = question.type === 'written' ? self[index] :
+    const earned = question.type === 'written' ? (acceptsWrittenAnswer(question,answer[0]) ? 1 : self[index]) :
       Number(answer.length === question.correct.length && question.correct.every(id => answer.includes(id)));
     return {
       id:question.id, chapterId:question.chapterId, topic:question.topic,
@@ -23,7 +31,7 @@ function result(attempt, model, previous) {
   const correct = attempt.items.filter(item => item.earned === 1).length;
   const change = previous ? ` ／ 前回 ${previous.score}点（${attempt.score - previous.score >= 0 ? '+' : ''}${attempt.score - previous.score}点）` : '';
   const weak = [...new Set(attempt.items.filter(item => item.earned < 1).map(item => item.topic))];
-  return el('section',{},el('h2',{},`${attempt.score}点 / 100点`),
+  return el('section',{class:'quiz-result'},el('h2',{},`${attempt.score}点 / 100点`),
     paragraph(`${evaluation(attempt.score)} ／ 正答率 ${Math.round(correct / attempt.items.length * 100)}% ${change}`),
     paragraph(`苦手分野　${weak.join('、') || 'なし'}`),
     ...attempt.items.map((item,index) => {
@@ -36,15 +44,19 @@ function result(attempt, model, previous) {
 }
 function session(main, model, snapshot, mode, quizId, questions) {
   const form = el('form',{class:'quiz'});
-  const stage = el('div',{'aria-live':'polite'});
+  const stage = el('div',{class:'quiz-feedback','aria-live':'polite'});
   const fields = questions.map((question,index) => {
-    const field = el('fieldset',{},el('legend',{},`問${index + 1}　${question.prompt}`));
+    const promptId = `quiz-prompt-${index + 1}`;
+    const field = el('fieldset',{'aria-describedby':promptId},
+      el('legend',{},`問 ${index + 1}`),
+      el('p',{class:'quiz-prompt',id:promptId},question.prompt));
     if (question.code) field.append(el('pre',{},el('code',{},question.code)));
     if (question.type === 'written') {
-      field.append(el('textarea',{name:question.id,required:true,'aria-label':`問${index + 1}の記述回答`}));
+      field.append(el('label',{class:'quiz-text-answer'},'回答',
+        el('textarea',{name:question.id,required:true,'aria-describedby':promptId})));
     } else for (const option of question.options) {
-      field.append(el('label',{},el('input',{type:question.type === 'multiple' ? 'checkbox' : 'radio',name:question.id,value:option.id,
-        required:question.type !== 'multiple'}),' ',option.label));
+      field.append(el('label',{class:'quiz-option'},el('input',{type:question.type === 'multiple' ? 'checkbox' : 'radio',name:question.id,value:option.id,
+        required:question.type !== 'multiple'}),el('span',{},option.label)));
     }
     form.append(field);
     return field;
@@ -78,16 +90,19 @@ function session(main, model, snapshot, mode, quizId, questions) {
       stage.tabIndex = -1;
       stage.focus();
     }
-    const written = questions.flatMap((question,index) => question.type === 'written' ? [{question,index}] : []);
+    const written = questions.flatMap((question,index) =>
+      question.type === 'written' && !acceptsWrittenAnswer(question,answers[index][0]) ? [{question,index}] : []);
     if (!written.length) { finish([]); return; }
     const assessment = el('form',{class:'quiz'},el('h2',{},'記述問題の自己採点'));
     assessment.append(...written.map(({question,index}) => {
       const prompt = `次の記述回答を採点基準に沿って採点し、改善点を示してください。\n問題: ${question.prompt}\n回答: ${answers[index][0]}\n模範解答: ${question.model}\n採点基準: ${question.rubric}`;
       const button = el('button',{type:'button',onclick:() => copy(prompt,button)},'採点用プロンプトをコピー');
-      return el('fieldset',{},el('legend',{},question.prompt),paragraph(`自分の回答　${answers[index][0]}`),
+      const promptId = `assessment-prompt-${index + 1}`;
+      return el('fieldset',{'aria-describedby':promptId},el('legend',{},`問 ${index + 1}`),
+        el('p',{class:'quiz-prompt',id:promptId},question.prompt),paragraph(`自分の回答　${answers[index][0]}`),
         paragraph(`模範解答　${question.model}`),paragraph(`採点基準　${question.rubric}`),button,
         ...[['1','正解'],['0.5','部分点'],['0','不正解']].map(([value,label]) =>
-          el('label',{},el('input',{type:'radio',name:String(index),value,required:true}),' ',label)));
+          el('label',{class:'quiz-option'},el('input',{type:'radio',name:String(index),value,required:true}),el('span',{},label))));
     }),el('button',{type:'submit',class:'primary'},'採点を確定する'));
     assessment.addEventListener('submit',event => {
       event.preventDefault();
@@ -112,9 +127,10 @@ export function tests(main, model, snapshot, page) {
     const id = new URLSearchParams(location.search).get('quiz');
     const quiz = quizzes.find(item => item.id === id);
     if (quiz) {
-      main.append(el('h2',{},quiz.title),paragraph('5問・100点満点'));
+      main.append(el('div',{class:'quiz-intro'},el('h2',{},quiz.title),
+        paragraph(`${quiz.questions.length}問・100点満点`,'muted')));
       session(main,model,snapshot,page,quiz.id,quiz.questions.map(question => ({...question,chapterId:quiz.chapterId})));
-    } else main.append(quizzes.length ? el('ul',{},quizzes.map(item => el('li',{},link(quizPath(page,item.id),item.title)))) :
+    } else main.append(quizzes.length ? el('ul',{class:'quiz-list'},quizzes.map(item => el('li',{},link(quizPath(page,item.id),item.title)))) :
       paragraph('公開済みの理解度テストはありません。','notice'));
     return;
   }
@@ -167,7 +183,7 @@ export function historyPage(main, model, snapshot) {
     history.replaceChildren(el('h2',{},'受験履歴'),attempts.length ?
       [...attempts].reverse().map((attempt,index) => {
         const previous = attempts.slice(0,attempts.length - index - 1).findLast(item => item.mode === attempt.mode && item.quizId === attempt.quizId);
-        return el('details',{class:'group'},el('summary',{},`${formatDate(attempt.at)}　${modes[attempt.mode]}　${attempt.score}点`),result(attempt,model,previous));
+        return el('details',{class:'group quiz-history'},el('summary',{},`${formatDate(attempt.at)}　${modes[attempt.mode]}　${attempt.score}点`),result(attempt,model,previous));
       }) : paragraph('テストの受験履歴はありません。','muted'),
       el('h2',{},'復習予定'),...reviewItems(data).map(item => paragraph(`${formatDate(item.due)}　${item.topic} ／ ${item.prompt}`)));
   }
