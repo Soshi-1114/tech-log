@@ -225,7 +225,7 @@ const c = a + b;
       <rect x="20" y="31" width="140" height="130" rx="6" fill="#2563eb" fill-opacity=".06" stroke="#2563eb" stroke-opacity=".6"/>
       <rect x="30" y="41" width="120" height="31" rx="4" fill="#2563eb"/>
       <text x="90" y="61" font-size="11" fill="white" text-anchor="middle">CPUコア 1</text>
-      <path stroke="currentColor" opacity=".5"/>
+      <path d="M90 72 V83" stroke="currentColor" opacity=".5"/>
       <rect x="30" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
       <rect x="93" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
       <text x="58.5" y="95" font-size="9" fill="currentColor" text-anchor="middle">L1命令</text>
@@ -234,12 +234,12 @@ const c = a + b;
       <text x="121.5" y="106" font-size="8" fill="currentColor" text-anchor="middle">L1D</text>
       <rect x="30" y="123" width="120" height="27" rx="4" fill="#0d9488" fill-opacity=".17" stroke="#0d9488"/>
       <text x="90" y="140" font-size="11" text-anchor="middle" fill="currentColor">L2キャッシュ</text>
-      <path stroke="currentColor" opacity=".5"/>
+      <path d="M90 161 V176" stroke="currentColor" opacity=".5"/>
     
       <rect x="180" y="31" width="140" height="130" rx="6" fill="#2563eb" fill-opacity=".06" stroke="#2563eb" stroke-opacity=".6"/>
       <rect x="190" y="41" width="120" height="31" rx="4" fill="#2563eb"/>
       <text x="250" y="61" font-size="11" fill="white" text-anchor="middle">CPUコア 2</text>
-      <path stroke="currentColor" opacity=".5"/>
+      <path d="M250 72 V83" stroke="currentColor" opacity=".5"/>
       <rect x="190" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
       <rect x="253" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
       <text x="218.5" y="95" font-size="9" fill="currentColor" text-anchor="middle">L1命令</text>
@@ -248,7 +248,7 @@ const c = a + b;
       <text x="281.5" y="106" font-size="8" fill="currentColor" text-anchor="middle">L1D</text>
       <rect x="190" y="123" width="120" height="27" rx="4" fill="#0d9488" fill-opacity=".17" stroke="#0d9488"/>
       <text x="250" y="140" font-size="11" text-anchor="middle" fill="currentColor">L2キャッシュ</text>
-      <path stroke="currentColor" opacity=".5"/>
+      <path d="M250 161 V176" stroke="currentColor" opacity=".5"/>
     
     <rect x="20" y="176" width="300" height="28" rx="4" fill="#0d9488" fill-opacity=".15" stroke="#0d9488"/>
     <text x="170" y="194" font-size="11" text-anchor="middle" fill="currentColor">共有キャッシュ（L3など）</text>
@@ -307,29 +307,29 @@ const c = a + b;
     
       <rect x="20" y="53" width="170" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
       <text x="105" y="73" font-size="11" fill="currentColor" text-anchor="middle">L1キャッシュ</text>
-      <path stroke="#16a34a" stroke-width="1.5"/>
+      <path d="M190 69 H230" stroke="#16a34a" stroke-width="1.5"/>
       <text x="210" y="63" font-size="9" fill="#16a34a" text-anchor="middle">Hit</text>
       <rect x="230" y="54" width="100" height="30" rx="4" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
       <text x="280" y="73" font-size="10" text-anchor="middle" fill="currentColor">データ取得</text>
-      <path stroke="#d97706" stroke-width="1.5"/>
+      <path d="M105 85 V117" stroke="#d97706" stroke-width="1.5"/>
       <text x="113" y="102" font-size="9" fill="#d97706">Miss</text>
     
       <rect x="20" y="117" width="170" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
       <text x="105" y="137" font-size="11" fill="currentColor" text-anchor="middle">L2キャッシュ</text>
-      <path stroke="#16a34a" stroke-width="1.5"/>
+      <path d="M190 133 H230" stroke="#16a34a" stroke-width="1.5"/>
       <text x="210" y="127" font-size="9" fill="#16a34a" text-anchor="middle">Hit</text>
       <rect x="230" y="118" width="100" height="30" rx="4" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
       <text x="280" y="137" font-size="10" text-anchor="middle" fill="currentColor">データ取得</text>
-      <path stroke="#d97706" stroke-width="1.5"/>
+      <path d="M105 149 V181" stroke="#d97706" stroke-width="1.5"/>
       <text x="113" y="166" font-size="9" fill="#d97706">Miss</text>
     
       <rect x="20" y="181" width="170" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
       <text x="105" y="201" font-size="11" fill="currentColor" text-anchor="middle">L3キャッシュ等</text>
-      <path stroke="#16a34a" stroke-width="1.5"/>
+      <path d="M190 197 H230" stroke="#16a34a" stroke-width="1.5"/>
       <text x="210" y="191" font-size="9" fill="#16a34a" text-anchor="middle">Hit</text>
       <rect x="230" y="182" width="100" height="30" rx="4" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
       <text x="280" y="201" font-size="10" text-anchor="middle" fill="currentColor">データ取得</text>
-      <path stroke="#d97706" stroke-width="1.5"/>
+      <path d="M105 213 V245" stroke="#d97706" stroke-width="1.5"/>
       <text x="113" y="230" font-size="9" fill="#d97706">Miss</text>
     
     <rect x="20" y="245" width="170" height="32" rx="5" fill="#64748b" fill-opacity=".15" stroke="#64748b"/>
@@ -567,13 +567,13 @@ for (let i = 0; i &lt; numbers.length; i++) {
       <text x="313.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">6</text>
     
     
-      <path fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      <path d="M70 67 Q70 48 170 44" fill="none" stroke="#2563eb" stroke-width="1.5"/>
       <circle cx="70" cy="69" r="4" fill="#2563eb"/>
     
-      <path fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      <path d="M170 67 Q170 48 170 44" fill="none" stroke="#2563eb" stroke-width="1.5"/>
       <circle cx="170" cy="69" r="4" fill="#2563eb"/>
     
-      <path fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      <path d="M270 67 Q270 48 170 44" fill="none" stroke="#2563eb" stroke-width="1.5"/>
       <circle cx="270" cy="69" r="4" fill="#2563eb"/>
     
     <text x="170" y="89" font-size="10" text-anchor="middle" fill="currentColor">同じデータを繰り返し参照</text>
@@ -1091,13 +1091,13 @@ const typedArray = new Int32Array([1, 2, 3, 4]);
     
       <rect x="12" y="25" width="140" height="30" rx="4" fill="#2563eb"/>
       <text x="82" y="44" font-size="11" fill="white" text-anchor="middle">CPU</text>
-      <path stroke="currentColor" stroke-opacity=".5"/>
+      <path d="M82 55 V69" stroke="currentColor" stroke-opacity=".5"/>
       <rect x="12" y="69" width="140" height="30" rx="4" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
       <text x="82" y="88" font-size="11" fill="currentColor" text-anchor="middle">RAM</text>
     
       <rect x="188" y="25" width="140" height="30" rx="4" fill="#0d9488"/>
       <text x="258" y="44" font-size="11" fill="white" text-anchor="middle">GPU</text>
-      <path stroke="currentColor" stroke-opacity=".5"/>
+      <path d="M258 55 V69" stroke="currentColor" stroke-opacity=".5"/>
       <rect x="188" y="69" width="140" height="30" rx="4" fill="#0d9488" fill-opacity=".13" stroke="#0d9488"/>
       <text x="258" y="88" font-size="11" fill="currentColor" text-anchor="middle">VRAM</text>
     
@@ -1108,15 +1108,15 @@ const typedArray = new Int32Array([1, 2, 3, 4]);
     
       <rect x="12" y="159" width="96" height="32" rx="4" fill="#2563eb"/>
       <text x="60" y="179" font-size="10" fill="white" text-anchor="middle">CPU</text>
-      <path stroke="currentColor" stroke-opacity=".5"/>
+      <path d="M60 191 V210" stroke="currentColor" stroke-opacity=".5"/>
     
       <rect x="122" y="159" width="96" height="32" rx="4" fill="#0d9488"/>
       <text x="170" y="179" font-size="10" fill="white" text-anchor="middle">GPU</text>
-      <path stroke="currentColor" stroke-opacity=".5"/>
+      <path d="M170 191 V210" stroke="currentColor" stroke-opacity=".5"/>
     
       <rect x="232" y="159" width="96" height="32" rx="4" fill="#64748b"/>
       <text x="280" y="179" font-size="10" fill="white" text-anchor="middle">Neural Engine等</text>
-      <path stroke="currentColor" stroke-opacity=".5"/>
+      <path d="M280 191 V210" stroke="currentColor" stroke-opacity=".5"/>
     
     <rect x="12" y="210" width="316" height="42" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
     <text x="170" y="235" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">共有メモリプール</text>
