@@ -383,7 +383,7 @@ for (const article of articles) {
         <text x="317" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">80</text>
       
       
-        <path stroke="currentColor" stroke-opacity=".4" fill="none"/>
+        <path d="M170 59 v15 l-4 -4 m4 4 l4 -4" stroke="currentColor" stroke-opacity=".4" fill="none"/>
       
     
       <text x="5" y="84" font-size="11" fill="currentColor" font-weight="500">2回目：中央の60と比較</text>
@@ -413,7 +413,7 @@ for (const article of articles) {
         <text x="317" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">80</text>
       
       
-        <path stroke="currentColor" stroke-opacity=".4" fill="none"/>
+        <path d="M170 129 v15 l-4 -4 m4 4 l4 -4" stroke="currentColor" stroke-opacity=".4" fill="none"/>
       
     
       <text x="5" y="154" font-size="11" fill="currentColor" font-weight="500">3回目：70を発見</text>
@@ -651,6 +651,30 @@ console.log(binarySearch(items, 70)); // 6
 <strong>バブルソートの動作</strong>
 <svg viewBox="0 0 320 175" width="100%" role="img" style="max-width:100%;height:auto">
     
+      <rect x="12" y="70" width="40" height="75" rx="4" fill="#d97706" fill-opacity=".85"/>
+      <text x="32" y="62" font-size="13" text-anchor="middle" font-weight="bold" fill="currentColor">5</text>
+      <text x="32" y="162" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">[0]</text>
+    
+      <rect x="63" y="115" width="40" height="30" rx="4" fill="#d97706" fill-opacity=".85"/>
+      <text x="83" y="107" font-size="13" text-anchor="middle" font-weight="bold" fill="currentColor">2</text>
+      <text x="83" y="162" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">[1]</text>
+    
+      <rect x="114" y="25" width="40" height="120" rx="4" fill="#64748b" fill-opacity=".85"/>
+      <text x="134" y="17" font-size="13" text-anchor="middle" font-weight="bold" fill="currentColor">8</text>
+      <text x="134" y="162" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">[2]</text>
+    
+      <rect x="165" y="130" width="40" height="15" rx="4" fill="#64748b" fill-opacity=".85"/>
+      <text x="185" y="122" font-size="13" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+      <text x="185" y="162" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">[3]</text>
+    
+      <rect x="216" y="85" width="40" height="60" rx="4" fill="#64748b" fill-opacity=".85"/>
+      <text x="236" y="77" font-size="13" text-anchor="middle" font-weight="bold" fill="currentColor">4</text>
+      <text x="236" y="162" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">[4]</text>
+    
+      <rect x="267" y="40" width="40" height="105" rx="4" fill="#64748b" fill-opacity=".85"/>
+      <text x="287" y="32" font-size="13" text-anchor="middle" font-weight="bold" fill="currentColor">7</text>
+      <text x="287" y="162" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">[5]</text>
+    
     <path d="M5 145 H315" stroke="currentColor" stroke-opacity=".25"/>
   </svg>
 <div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
@@ -845,19 +869,19 @@ function getUser(id: string) {
     
       <rect x="5" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
       <text x="33" y="32" font-size="12" text-anchor="middle" fill="currentColor">001</text>
-      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+      <path d="M33 50 v10 h63 v-10" stroke="#d97706" fill="none" stroke-opacity=".7"/>
     
       <rect x="68" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
       <text x="96" y="32" font-size="12" text-anchor="middle" fill="currentColor">002</text>
-      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+      <path d="M96 50 v10 h63 v-10" stroke="#d97706" fill="none" stroke-opacity=".7"/>
     
       <rect x="131" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
       <text x="159" y="32" font-size="12" text-anchor="middle" fill="currentColor">003</text>
-      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+      <path d="M159 50 v10 h63 v-10" stroke="#d97706" fill="none" stroke-opacity=".7"/>
     
       <rect x="194" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
       <text x="222" y="32" font-size="12" text-anchor="middle" fill="currentColor">004</text>
-      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+      <path d="M222 50 v10 h63 v-10" stroke="#d97706" fill="none" stroke-opacity=".7"/>
     
       <rect x="257" y="10" width="56" height="35" rx="5" fill="#16a34a" fill-opacity="0.85"/>
       <text x="285" y="32" font-size="12" text-anchor="middle" fill="white">005</text>
@@ -1027,13 +1051,13 @@ const result = municipalities.map(city =&gt; {
       <rect x="222" y="7" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
       <text x="266" y="23" font-size="10" text-anchor="middle" fill="currentColor">統計 1</text>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 19 L222 19" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 19 L222 50" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 19 L222 81" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 19 L222 112" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
     
       <rect x="10" y="38" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
@@ -1041,13 +1065,13 @@ const result = municipalities.map(city =&gt; {
       <rect x="222" y="38" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
       <text x="266" y="54" font-size="10" text-anchor="middle" fill="currentColor">統計 2</text>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 50 L222 19" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 50 L222 50" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 50 L222 81" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 50 L222 112" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
     
       <rect x="10" y="69" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
@@ -1055,13 +1079,13 @@ const result = municipalities.map(city =&gt; {
       <rect x="222" y="69" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
       <text x="266" y="85" font-size="10" text-anchor="middle" fill="currentColor">統計 3</text>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 81 L222 19" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 81 L222 50" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 81 L222 81" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 81 L222 112" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
     
       <rect x="10" y="100" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
@@ -1069,13 +1093,13 @@ const result = municipalities.map(city =&gt; {
       <rect x="222" y="100" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
       <text x="266" y="116" font-size="10" text-anchor="middle" fill="currentColor">統計 4</text>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 112 L222 19" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 112 L222 50" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 112 L222 81" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
-        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+        <path d="M98 112 L222 112" stroke="#d97706" stroke-opacity=".35" fill="none"/>
       
     
   </svg>
@@ -1088,25 +1112,25 @@ const result = municipalities.map(city =&gt; {
       <text x="54" y="23" font-size="10" text-anchor="middle" fill="currentColor">自治体 1</text>
       <rect x="222" y="7" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
       <text x="266" y="23" font-size="10" text-anchor="middle" fill="currentColor">統計 1</text>
-      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+      <path d="M98 19 H222" stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
     
       <rect x="10" y="38" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
       <text x="54" y="54" font-size="10" text-anchor="middle" fill="currentColor">自治体 2</text>
       <rect x="222" y="38" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
       <text x="266" y="54" font-size="10" text-anchor="middle" fill="currentColor">統計 2</text>
-      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+      <path d="M98 50 H222" stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
     
       <rect x="10" y="69" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
       <text x="54" y="85" font-size="10" text-anchor="middle" fill="currentColor">自治体 3</text>
       <rect x="222" y="69" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
       <text x="266" y="85" font-size="10" text-anchor="middle" fill="currentColor">統計 3</text>
-      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+      <path d="M98 81 H222" stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
     
       <rect x="10" y="100" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
       <text x="54" y="116" font-size="10" text-anchor="middle" fill="currentColor">自治体 4</text>
       <rect x="222" y="100" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
       <text x="266" y="116" font-size="10" text-anchor="middle" fill="currentColor">統計 4</text>
-      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+      <path d="M98 112 H222" stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
     
   </svg>
 <small class="muted">Map構築を含めて平均 O(n + m)</small>
@@ -1495,27 +1519,27 @@ sysctl -n hw.ncpu
       <rect x="30" y="3" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
       <text x="160" y="20" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">1. 問題を特定する</text>
       <text x="160" y="35" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">画面が重い・APIが遅い</text>
-      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+      <path d="M160 46 v10 m-4 -4 l4 4 4 -4" stroke="currentColor" stroke-opacity=".45" fill="none"/>
     
       <rect x="30" y="59" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
       <text x="160" y="76" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">2. 処理時間を計測する</text>
       <text x="160" y="91" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">Profiler・ログ・APM</text>
-      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+      <path d="M160 102 v10 m-4 -4 l4 4 4 -4" stroke="currentColor" stroke-opacity=".45" fill="none"/>
     
       <rect x="30" y="115" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
       <text x="160" y="132" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">3. ボトルネックを特定する</text>
       <text x="160" y="147" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">CPU・I/O・メモリ</text>
-      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+      <path d="M160 158 v10 m-4 -4 l4 4 4 -4" stroke="currentColor" stroke-opacity=".45" fill="none"/>
     
       <rect x="30" y="171" width="260" height="43" rx="6" fill="#2563eb" fill-opacity="0.13" stroke="#2563eb" stroke-opacity=".6"/>
       <text x="160" y="188" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">4. アルゴリズムを分析する</text>
       <text x="160" y="203" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">時間計算量・空間計算量</text>
-      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+      <path d="M160 214 v10 m-4 -4 l4 4 4 -4" stroke="currentColor" stroke-opacity=".45" fill="none"/>
     
       <rect x="30" y="227" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
       <text x="160" y="244" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">5. 実装を改善する</text>
       <text x="160" y="259" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">データ構造・処理方法の変更</text>
-      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+      <path d="M160 270 v10 m-4 -4 l4 4 4 -4" stroke="currentColor" stroke-opacity=".45" fill="none"/>
     
       <rect x="30" y="283" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
       <text x="160" y="300" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">6. 再計測・回帰テスト</text>
