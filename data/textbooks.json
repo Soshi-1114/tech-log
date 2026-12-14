@@ -51,24 +51,72 @@
     "chapter": 3,
     "title": "CPUとメモリ階層",
     "category": "computer-science",
-    "status": "pending",
-    "path": "textbooks/chapter-003/"
+    "status": "published",
+    "path": "textbooks/chapter-003/",
+    "description": "メモリ階層、CPUキャッシュ、局所性、仮想メモリと性能調査。",
+    "difficulty": 2,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-10",
+    "tags": [
+      "CPU",
+      "メモリ",
+      "キャッシュ",
+      "局所性",
+      "仮想メモリ"
+    ],
+    "relatedChapters": [
+      "chapter-002",
+      "chapter-004"
+    ],
+    "quizId": "chapter-003-quiz"
   },
   {
     "id": "chapter-004",
     "chapter": 4,
     "title": "データ構造",
     "category": "computer-science",
-    "status": "pending",
-    "path": "textbooks/chapter-004/"
+    "status": "published",
+    "path": "textbooks/chapter-004/",
+    "description": "配列、連結リスト、スタック、キュー、ハッシュテーブル、木構造。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-11",
+    "tags": [
+      "Array",
+      "Map",
+      "Set",
+      "スタック",
+      "キュー",
+      "木構造"
+    ],
+    "relatedChapters": [
+      "chapter-003",
+      "chapter-005"
+    ],
+    "quizId": "chapter-004-quiz"
   },
   {
     "id": "chapter-005",
     "chapter": 5,
     "title": "アルゴリズムと計算量",
     "category": "computer-science",
-    "status": "pending",
-    "path": "textbooks/chapter-005/"
+    "status": "published",
+    "path": "textbooks/chapter-005/",
+    "description": "Big O、探索・ソート、時間・空間計算量と実務の性能改善。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-14",
+    "tags": [
+      "Big O",
+      "計算量",
+      "二分探索",
+      "ソート",
+      "性能改善"
+    ],
+    "relatedChapters": [
+      "chapter-004"
+    ],
+    "quizId": "chapter-005-quiz"
   },
   {
     "id": "chapter-006",
