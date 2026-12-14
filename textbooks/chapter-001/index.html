@@ -13,6 +13,1031 @@
 <header id="header"></header>
 <div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>コンピュータの仕組みとプログラムの実行原理</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
 <footer id="footer"></footer>
+<template id="article-body">
+<p class="muted">原稿から移行した教材です。一部の操作図解は静的な初期状態で掲載し、対応する既存シミュレーターを追加しています。学習履歴はこの端末内で管理されます。</p>
+<section id="introduction"><p>今回から、現役ソフトウェアエンジニアとして必要な技術知識を体系的に学習していきます。</p>
+<p>第1章では、普段書いているJavaScriptやTypeScriptのコードが、コンピュータ内部でどのように処理されるのかを学びます。</p>
+<p>フレームワークやライブラリが変化しても、コンピュータの基本的な動作原理は共通しています。この知識は、パフォーマンス改善、メモリ管理、障害調査、AIが生成したコードのレビューにもつながります。</p>
+<p>※確定カリキュラムの各章の詳細を取得できなかったため、今回はコンピュータサイエンスの導入として章題を設定しています。</p></section>
+<section id="objectives"><h2>1. 学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> CPU・メモリ・ストレージの役割と違いを説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> プログラムが実行されるまでの流れを説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-03"> CPUが命令を処理する基本的な仕組みを理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-04"> コンパイラ・インタプリタ・JITの違いを理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-05"> CPUやメモリの知識を実務のパフォーマンス改善に応用できる</label></p></section>
+<section id="section-02"><h2>2. 導入：プログラムはどのように動いているのか</h2><p>例えば、以下のJavaScriptコードを考えてみましょう。</p>
+<pre><code>const a = 10;
+const b = 20;
+const result = a + b;
 
+console.log(result);
+</code></pre>
+<p>エンジニアにとっては非常に単純なコードです。しかし、コンピュータ内部では、プログラムの読み込み、命令の変換、メモリの確保、CPUによる演算、結果の出力といった複数の処理が行われています。</p>
+<p>CPUはJavaScriptという言語を直接理解できません。ReactもTypeScriptも理解できません。</p>
+<p>CPUが直接実行するのは、CPUの命令セットに従って符号化された<strong>機械語（Machine Code）</strong>です。</p>
+<p>私たちが日常的に使用するプログラミング言語は、人間がコンピュータに処理を指示しやすくするための抽象化なのです。</p>
+<div>
+<svg viewBox="0 0 340 300" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="25" y="8" width="290" height="46" rx="7" fill="#64748b" fill-opacity=".1" stroke="#64748b" stroke-opacity=".7"/>
+      <text x="170" y="26" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">アプリケーション</text>
+      <text x="170" y="42" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">React・Next.js・Webアプリ</text>
+      
+        <path d="M170 54 v10 l-4 -4 m4 4 l4 -4" stroke="currentColor" opacity=".5" fill="none"/>
+      
+    
+      <rect x="25" y="67" width="290" height="46" rx="7" fill="#64748b" fill-opacity=".1" stroke="#64748b" stroke-opacity=".7"/>
+      <text x="170" y="85" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">プログラミング言語</text>
+      <text x="170" y="101" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">JavaScript・TypeScript・C</text>
+      
+        <path d="M170 113 v10 l-4 -4 m4 4 l4 -4" stroke="currentColor" opacity=".5" fill="none"/>
+      
+    
+      <rect x="25" y="126" width="290" height="46" rx="7" fill="#2563eb" fill-opacity=".1" stroke="#2563eb" stroke-opacity=".7"/>
+      <text x="170" y="144" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">言語処理系・ランタイム</text>
+      <text x="170" y="160" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">V8・Node.js・コンパイラ</text>
+      
+        <path d="M170 172 v10 l-4 -4 m4 4 l4 -4" stroke="currentColor" opacity=".5" fill="none"/>
+      
+    
+      <rect x="25" y="185" width="290" height="46" rx="7" fill="#64748b" fill-opacity=".1" stroke="#64748b" stroke-opacity=".7"/>
+      <text x="170" y="203" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">オペレーティングシステム</text>
+      <text x="170" y="219" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">macOS・Linux・Windows</text>
+      
+        <path d="M170 231 v10 l-4 -4 m4 4 l4 -4" stroke="currentColor" opacity=".5" fill="none"/>
+      
+    
+      <rect x="25" y="244" width="290" height="46" rx="7" fill="#0d9488" fill-opacity=".1" stroke="#0d9488" stroke-opacity=".7"/>
+      <text x="170" y="262" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">ハードウェア</text>
+      <text x="170" y="278" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">CPU・メモリ・ストレージ</text>
+      
+    
+  </svg>
+<small class="muted">ソフトウェアからハードウェアまでの概念的な抽象化レイヤー</small>
+</div>
+<p>上位のレイヤーは、下位のレイヤーの複雑さを隠蔽します。これを<strong>抽象化（Abstraction）</strong>と呼びます。</p>
+<p>抽象化は、今後学習するソフトウェア設計においても極めて重要な概念です。</p></section>
+<section id="section-03"><h2>3. コンピュータが生まれた背景</h2><p>初期のコンピュータには、実行する処理を変更するために物理的な配線やスイッチの設定を変更しなければならないものがありました。</p>
+<p>そこで登場した重要な考え方が、<strong>プログラム内蔵方式（Stored-program Computer）</strong>です。</p>
+<p>プログラムそのものをデータと同様にメモリへ格納し、CPUがメモリから命令を取得して実行する仕組みです。</p>
+<p>この考え方を代表するコンピュータの構成が、ノイマン型アーキテクチャです。</p>
+<p>現代のCPUはキャッシュ、並列実行、投機的実行などによって大幅に高度化していますが、プログラムをメモリに配置して命令を実行するという基本概念は引き継がれています。</p></section>
+<section id="section-04"><h2>4. コンピュータを構成する主要部品</h2><div>
+<svg viewBox="0 0 340 254" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="89" y="10" width="162" height="99" rx="8" fill="#2563eb" fill-opacity=".08" stroke="#2563eb"/>
+    <text x="170" y="29" text-anchor="middle" font-size="13" font-weight="bold" fill="currentColor">CPU</text>
+    <rect x="99" y="39" width="65" height="28" rx="4" fill="#2563eb" fill-opacity=".15"/>
+    <rect x="176" y="39" width="65" height="28" rx="4" fill="#2563eb" fill-opacity=".15"/>
+    <text x="131" y="56" text-anchor="middle" font-size="10" fill="currentColor">制御装置</text>
+    <text x="208" y="56" text-anchor="middle" font-size="10" fill="currentColor">演算装置</text>
+    <rect x="99" y="75" width="142" height="24" rx="4" fill="#2563eb" fill-opacity=".15"/>
+    <text x="170" y="91" text-anchor="middle" font-size="10" fill="currentColor">レジスタ・キャッシュ</text>
+    <path d="M170 109 V144 M54 144 H286 M54 144 V173 M170 144 V173 M286 144 V173" stroke="currentColor" stroke-width="2" opacity=".55" fill="none"/>
+    <rect x="128" y="129" width="84" height="26" rx="4" fill="#64748b"/>
+    <text x="170" y="146" text-anchor="middle" font-size="11" fill="white">接続経路</text>
+    
+      <rect x="4" y="173" width="100" height="61" rx="6" fill="#0d9488" fill-opacity=".1" stroke="#0d9488"/>
+      <text x="54" y="196" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">メモリ</text>
+      <text x="54" y="216" font-size="11" fill="currentColor" text-anchor="middle">RAM</text>
+    
+      <rect x="120" y="173" width="100" height="61" rx="6" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+      <text x="170" y="196" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">ストレージ</text>
+      <text x="170" y="216" font-size="11" fill="currentColor" text-anchor="middle">SSD</text>
+    
+      <rect x="236" y="173" width="100" height="61" rx="6" fill="#64748b" fill-opacity=".1" stroke="#64748b"/>
+      <text x="286" y="196" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">入出力装置</text>
+      <text x="286" y="216" font-size="11" fill="currentColor" text-anchor="middle">I/O</text>
+    
+  </svg>
+<small class="muted">コンピュータの基本構成を簡略化したモデル</small>
+</div>
+<h3>4.1 CPU（Central Processing Unit）</h3>
+<p>CPUは、プログラムの命令を実行する中央処理装置です。</p>
+<p>主に以下の機能を持ちます。</p>
+<table><thead><tr><th>構成要素</th><th>役割</th></tr></thead><tbody><tr><td>制御装置</td><td>命令の解釈と実行の制御</td></tr><tr><td>ALU</td><td>整数の算術演算・論理演算</td></tr><tr><td>レジスタ</td><td>演算に必要なデータの一時保持</td></tr><tr><td>キャッシュ</td><td>頻繁に使用する命令やデータの高速な保持</td></tr><tr><td>プログラムカウンタ</td><td>次に実行する命令の位置の管理</td></tr></tbody></table>
+<p>現代のCPUには、このほかにも浮動小数点演算器やベクトル演算器など、さまざまな実行ユニットがあります。</p>
+<h3>4.2 メモリ（RAM）</h3>
+<p>メモリは、実行中のプログラムや処理に必要なデータを保持する領域です。</p>
+<p>例えば、ブラウザを起動すると、ブラウザのプログラムやWebページのDOM、JavaScriptのオブジェクト、画像などのデータがメモリ上に展開されます。</p>
+<p>メモリは高速ですが、基本的には電源を切ると内容が失われる揮発性の記憶装置です。</p>
+<h3>4.3 ストレージ（SSD・HDD）</h3>
+<p>ストレージは、電源を切ってもデータを保持する不揮発性の記憶装置です。</p>
+<p>ソースコード、写真、OS、アプリケーション、データベースのファイルなどが保存されます。</p>
+<h3>4.4 GPU（Graphics Processing Unit）</h3>
+<p>GPUは、多数の演算を並列に実行することを得意とする処理装置です。</p>
+<p>画像処理、3Dグラフィックス、動画処理だけでなく、近年ではAI・機械学習においても重要な役割を担っています。</p>
+<table><thead><tr><th>比較項目</th><th>CPU</th><th>GPU</th></tr></thead><tbody><tr><td>得意な処理</td><td>汎用処理・複雑な制御</td><td>大規模な並列演算</td></tr><tr><td>分岐処理</td><td>得意</td><td>分岐の性質によって効率が低下</td></tr><tr><td>主な用途</td><td>OS・アプリケーション</td><td>描画・AI・行列演算</td></tr><tr><td>設計上の重点</td><td>個々の処理の応答性能</td><td>全体の演算スループット</td></tr></tbody></table>
+<p>CPUとGPUは優劣ではなく、得意とする処理が異なります。</p></section>
+<section id="section-05"><h2>5. CPUが命令を実行する仕組み</h2><p>CPUによる命令処理は、概念的には以下のサイクルで説明できます。</p>
+<p><strong>Fetch → Decode → Execute → Write Back</strong></p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>命令実行サイクル</strong>
+<svg viewBox="0 0 320 202" width="100%" role="img" style="max-width:100%;height:auto">
+    <defs >
+      <marker id="arr01" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#94a3b8"/></marker>
+    </defs>
+    <path d="M223 34 H272 V74" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr01)"/>
+    <path d="M272 126 V168 H225" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr01)"/>
+    <path d="M97 168 H48 V128" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr01)"/>
+    <path d="M48 74 V34 H95" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr01)"/>
+    
+      <rect x="97" y="9" width="126" height="50" rx="7" fill="#2563eb" fill-opacity=".18" stroke="#2563eb" stroke-width="2"/>
+      <text x="160" y="29" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">Fetch</text>
+      <text x="160" y="45" text-anchor="middle" font-size="10" fill="currentColor">命令の取得</text>
+    
+      <rect x="225" y="76" width="92" height="50" rx="7" fill="#94a3b8" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="271" y="96" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">Decode</text>
+      <text x="271" y="112" text-anchor="middle" font-size="10" fill="currentColor">命令の解読</text>
+    
+      <rect x="97" y="143" width="126" height="50" rx="7" fill="#94a3b8" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="160" y="163" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">Execute</text>
+      <text x="160" y="179" text-anchor="middle" font-size="10" fill="currentColor">命令の実行</text>
+    
+      <rect x="3" y="76" width="92" height="50" rx="7" fill="#94a3b8" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="49" y="96" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">Write Back</text>
+      <text x="49" y="112" text-anchor="middle" font-size="10" fill="currentColor">結果の反映</text>
+    
+    <text x="160" y="97" font-size="12" text-anchor="middle" fill="currentColor">CPU</text>
+    <text x="160" y="113" font-size="10" text-anchor="middle" fill="currentColor" opacity=".65">命令処理</text>
+  </svg>
+<div>
+<p><strong>1. Fetch — 命令の取得</strong></p>
+<p>プログラムカウンタが示す位置から命令を取得する。</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">1 / 4</small>
+</div>
+</div>
+<h3>5.1 具体例：10 + 20を実行する</h3>
+<p>先ほどの加算処理を、架空のCPUのアセンブリ言語風に表現すると以下のようになります。</p>
+<pre><code>MOV R1, 10
+MOV R2, 20
+ADD R3, R1, R2
+STORE [result], R3
+</code></pre>
+<table><thead><tr><th>命令</th><th>処理内容</th></tr></thead><tbody><tr><td>MOV R1, 10</td><td>レジスタR1に10を格納</td></tr><tr><td>MOV R2, 20</td><td>レジスタR2に20を格納</td></tr><tr><td>ADD R3, R1, R2</td><td>R1とR2を加算しR3に格納</td></tr><tr><td>STORE [result], R3</td><td>R3の値をメモリに保存</td></tr></tbody></table>
+<p>これは理解のための疑似アセンブリです。実際のJavaScriptの実行結果がこの命令列になるとは限りません。言語処理系の最適化によっては、加算そのものが省略されることもあります。</p>
+<h3>5.2 レジスタの状態を確認する</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>CPU演算シミュレーター</strong>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span><code>MOV R1, 10</code></span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span><code>MOV R2, 20</code></span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span><code>ADD R3, R1, R2</code></span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span><code>STORE [result], R3</code></span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">R1</small>
+<strong>—</strong>
+<small class="muted">レジスタ</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">R2</small>
+<strong>—</strong>
+<small class="muted">レジスタ</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">R3</small>
+<strong>—</strong>
+<small class="muted">レジスタ</small>
+</div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>メモリ</strong></p>
+<small class="muted">result</small>
+</div>
+<strong>—</strong>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+<small class="muted">命令を1つずつ実行し、レジスタとメモリの値の変化を確認してください。</small>
+</div>
+<p>実際の現代のCPUは、複数の命令の処理を重ねるパイプラインや、依存関係を守りながら命令を並べ替えて実行するアウトオブオーダー実行などを利用しています。</p>
+<p>したがって、1命令が完了してから必ず次の命令を開始するわけではありません。</p></section>
+<section id="section-06"><h2>6. コンピュータはなぜ2進数を使うのか</h2><p>コンピュータ内部のデジタル回路では、電圧の状態などを利用して0と1を表現します。</p>
+<p>0または1の情報の最小単位を<strong>ビット（bit）</strong>と呼び、8ビットを1バイト（byte）と呼びます。</p>
+<table><thead><tr><th>単位</th><th>内容</th></tr></thead><tbody><tr><td>1 bit</td><td>0または1</td></tr><tr><td>1 byte</td><td>8 bit</td></tr><tr><td>1 KiB</td><td>1,024 byte</td></tr><tr><td>1 MiB</td><td>1,048,576 byte</td></tr><tr><td>1 GiB</td><td>1,073,741,824 byte</td></tr></tbody></table>
+<p>KB、MB、GBは厳密には10進数ベースの単位です。KiB、MiB、GiBは2進数ベースの単位として区別されます。</p>
+<h3>6.1 2進数の仕組み</h3>
+<p>10進数の13は、2進数では <code>00001101</code> になります。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>2進数・10進数変換シミュレーター</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">128</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^7</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">64</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^6</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">32</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^5</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">16</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^4</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">8</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^3</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">4</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^2</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">2</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^1</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">1</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^0</small>
+</div>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">2進数</small>
+<strong>00001101</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">10進数</small>
+<strong>13</strong>
+</div>
+</div>
+<span>8 + 4 + 1 = 13</span>
+<small class="muted">各ビットをタップして、数値がどのように変化するか確認できます。</small>
+</div>
+<h3>6.2 JavaScriptの数値表現</h3>
+<p>JavaScriptの通常の <code>Number</code> 型は、IEEE 754の倍精度浮動小数点数（64ビット）を使用します。</p>
+<p>TypeScriptの <code>number</code> 型も、実行時にはJavaScriptの <code>Number</code> です。</p>
+<pre><code>console.log(0.1 + 0.2);
+
+// 0.30000000000000004
+</code></pre>
+<p>これはJavaScript固有のバグではありません。</p>
+<p>10進数の0.1や0.2を有限桁の2進浮動小数点数で正確に表現できないことが原因です。</p>
+<p>実務では、金額の計算などで注意が必要です。</p>
+<pre><code>// 円単位の整数で管理する例
+const price: number = 1980;
+const shipping: number = 500;
+
+const total = price + shipping;
+</code></pre>
+<p>小数の金額を扱う場合は、最小通貨単位の整数による管理や、10進演算ライブラリの使用を検討します。整数で管理する場合も、安全に表現できる整数の範囲には注意が必要です。</p><div data-simulation="bases"></div></section>
+<section id="section-07"><h2>7. メモリ階層とキャッシュ</h2><p>CPUは非常に高速ですが、CPUの演算速度に比べてメインメモリやストレージへのアクセスは遅くなります。</p>
+<p>そこで、コンピュータは速度と容量が異なる複数の記憶領域を組み合わせています。</p>
+<p>これを<strong>メモリ階層（Memory Hierarchy）</strong>と呼びます。</p>
+<div>
+<svg viewBox="0 0 340 252" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="132" y="9" width="76" height="30" rx="4" fill="#1d4ed8"/>
+      <text x="170" y="28" font-size="10.5" font-weight="bold" fill="white" text-anchor="middle">レジスタ</text>
+    
+      <rect x="114" y="45" width="112" height="30" rx="4" fill="#2563eb"/>
+      <text x="170" y="64" font-size="10.5" font-weight="bold" fill="white" text-anchor="middle">L1キャッシュ</text>
+    
+      <rect x="96" y="81" width="148" height="30" rx="4" fill="#3b82f6"/>
+      <text x="170" y="100" font-size="10.5" font-weight="bold" fill="white" text-anchor="middle">L2キャッシュ</text>
+    
+      <rect x="78" y="117" width="184" height="30" rx="4" fill="#0d9488"/>
+      <text x="170" y="136" font-size="10.5" font-weight="bold" fill="white" text-anchor="middle">L3・共有キャッシュ</text>
+    
+      <rect x="60" y="153" width="220" height="30" rx="4" fill="#0f766e"/>
+      <text x="170" y="172" font-size="10.5" font-weight="bold" fill="white" text-anchor="middle">メインメモリ</text>
+    
+      <rect x="42" y="189" width="256" height="30" rx="4" fill="#64748b"/>
+      <text x="170" y="208" font-size="10.5" font-weight="bold" fill="white" text-anchor="middle">SSD・ストレージ</text>
+    
+    <path d="M24 188 V24 l-5 7 m5 -7 l5 7" stroke="currentColor" fill="none" opacity=".6"/>
+    <text x="13" y="109" transform="rotate(-90 13 109)" text-anchor="middle" font-size="10" fill="currentColor">高速・小容量</text>
+    <path d="M316 24 V204 l-5 -7 m5 7 l5 -7" stroke="currentColor" fill="none" opacity=".6"/>
+    <text x="331" y="109" transform="rotate(90 331 109)" text-anchor="middle" font-size="10" fill="currentColor">低速・大容量</text>
+    <text x="170" y="241" font-size="10" fill="currentColor" opacity=".6" text-anchor="middle">CPUに近いほど一般に高速</text>
+  </svg>
+<small class="muted">一般的なメモリ階層。実際のキャッシュ構成はCPUによって異なります。</small>
+</div>
+<h3>7.1 アクセス速度の違い</h3>
+<p>以下は一般的なアクセス遅延のオーダーを理解するための概算例です。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>記憶領域ごとのアクセス遅延</strong>
+<small class="muted">対数スケールによる比較・小さいほど高速</small>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>L1キャッシュ</span>
+<span>1 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>L2キャッシュ</span>
+<span>4 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>L3キャッシュ</span>
+<span>15 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>RAM</span>
+<span>100 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>SSD</span>
+<span>100 µs</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>HDD</span>
+<span>10 ms</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<small class="muted">特定製品の実測値ではありません。CPUの構成、アクセス方法、ストレージの状態などで変動します。</small>
+</div>
+<p>メモリにアクセスするだけでも、CPU内部の演算に比べて大きな待ち時間が発生する場合があります。</p>
+<p>その待ち時間を削減するために、CPUキャッシュが存在します。</p>
+<h3>7.2 キャッシュヒットとキャッシュミス</h3>
+<p>CPUが必要とするデータがキャッシュに存在する状態をキャッシュヒット、存在しない状態をキャッシュミスと呼びます。</p>
+<div>
+<svg viewBox="0 0 340 226" width="100%" role="img" style="max-width:100%;height:auto">
+    <defs >
+      <marker id="ca01" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#94a3b8"/></marker>
+    </defs>
+    <rect x="115" y="5" width="110" height="32" rx="6" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
+    <text x="170" y="25" font-size="12" fill="currentColor" text-anchor="middle">CPU</text>
+    <path d="M170 37 V58" stroke="#94a3b8" marker-end="url(#ca01)"/>
+    <path d="M170 60 L252 96 L170 132 L88 96Z" fill="#64748b" fill-opacity=".08" stroke="#94a3b8"/>
+    <text x="170" y="92" font-size="11" fill="currentColor" text-anchor="middle">キャッシュに</text>
+    <text x="170" y="107" font-size="11" fill="currentColor" text-anchor="middle">データがある？</text>
+    <path d="M88 96 H65 V154" stroke="#16a34a" fill="none" marker-end="url(#ca01)"/>
+    <path d="M252 96 H275 V154" stroke="#d97706" fill="none" marker-end="url(#ca01)"/>
+    <text x="55" y="86" font-size="11" fill="#16a34a" text-anchor="middle">Hit</text>
+    <text x="285" y="86" font-size="11" fill="#d97706" text-anchor="middle">Miss</text>
+    <rect x="5" y="155" width="120" height="47" rx="6" fill="#16a34a" fill-opacity=".09" stroke="#16a34a"/>
+    <text x="65" y="174" font-size="11" fill="currentColor" text-anchor="middle">キャッシュから</text>
+    <text x="65" y="190" font-size="11" fill="currentColor" text-anchor="middle">高速に取得</text>
+    <rect x="215" y="155" width="120" height="47" rx="6" fill="#d97706" fill-opacity=".09" stroke="#d97706"/>
+    <text x="275" y="174" font-size="11" fill="currentColor" text-anchor="middle">下位キャッシュ・</text>
+    <text x="275" y="190" font-size="11" fill="currentColor" text-anchor="middle">RAMなどから取得</text>
+  </svg>
+</div>
+<p>キャッシュが有効に機能する背景には、プログラムの持つ<strong>局所性（Locality）</strong>という性質があります。</p>
+<ul>
+<li>時間的局所性：最近使用したデータは、近いうちに再び使用されやすい。</li>
+<li>空間的局所性：使用したデータの近くにあるデータも使用されやすい。</li>
+</ul>
+<p>例えば、配列の要素を先頭から順番に処理する場合、空間的局所性を活用しやすくなります。</p>
+<pre><code>const data = new Float64Array(1000000);
+
+let sum = 0;
+
+for (let i = 0; i &lt; data.length; i++) {
+  sum += data[i];
+}
+</code></pre>
+<code>Float64Array</code> のようなTypedArrayは、通常のJavaScript配列と異なり、連続したバイト領域に固定幅の数値を格納します。
+<p>大量の数値を扱う処理では、こうしたデータ構造の選択も性能に影響します。</p>
+<h3>7.3 キャッシュはどの程度重要なのか</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>キャッシュヒット率と平均アクセス時間</strong>
+<small class="muted">キャッシュ確認1ns、ミス時の追加取得100nsと仮定した単純モデル</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>キャッシュヒット率</span>
+<strong>95%</strong>
+</div>
+<div>
+<div></div>
+<div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted"><span>●</span> ヒット 95%</small>
+<small class="muted"><span>●</span> ミス 5%</small>
+</div>
+<hr>
+<small class="muted">平均アクセス時間</small>
+<strong>6.0 ns</strong>
+<span>キャッシュなしで100nsかかる場合と比較すると、モデル上は約16.7倍のアクセス速度になります。</span>
+</div>
+<p>このように、処理性能はCPUの演算能力だけでなく、データへのアクセス方法にも大きく左右されます。</p></section>
+<section id="section-08"><h2>8. プログラミング言語が実行される仕組み</h2><p>CPUは機械語しか直接実行できません。それでは、CやJavaScript、TypeScriptはどのように実行されるのでしょうか。</p>
+<p>代表的な実行方式を理解しましょう。</p>
+<h3>8.1 コンパイル（Compile）</h3>
+<p>ソースコードを、別の言語や命令形式へ変換する処理です。</p>
+<p>C言語などでは、実行前に機械語へ変換するAOT（Ahead-of-Time）コンパイルが一般的です。</p>
+<div>
+<svg viewBox="0 0 320 72" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="0" y="10" width="90" height="49" rx="5" stroke="#64748b" fill="#64748b" fill-opacity=".08"/>
+      <text x="45" y="30" font-size="11" fill="currentColor" text-anchor="middle" font-weight="bold">C言語</text>
+      <text x="45" y="46" font-size="10" fill="currentColor" text-anchor="middle">ソースコード</text>
+      <path d="M92 34 h20 l-5 -4 m5 4 l-5 4" stroke="currentColor" opacity=".6" fill="none"/>
+    
+      <rect x="115" y="10" width="90" height="49" rx="5" stroke="#64748b" fill="#64748b" fill-opacity=".08"/>
+      <text x="160" y="30" font-size="11" fill="currentColor" text-anchor="middle" font-weight="bold">コンパイラ</text>
+      <text x="160" y="46" font-size="10" fill="currentColor" text-anchor="middle">事前変換</text>
+      <path d="M207 34 h20 l-5 -4 m5 4 l-5 4" stroke="currentColor" opacity=".6" fill="none"/>
+    
+      <rect x="230" y="10" width="90" height="49" rx="5" stroke="#64748b" fill="#64748b" fill-opacity=".08"/>
+      <text x="275" y="30" font-size="11" fill="currentColor" text-anchor="middle" font-weight="bold">実行ファイル</text>
+      <text x="275" y="46" font-size="10" fill="currentColor" text-anchor="middle">機械語</text>
+      
+    
+  </svg>
+</div>
+<h3>8.2 インタプリタ（Interpreter）</h3>
+<p>プログラムを実行時に解釈しながら処理する方式です。</p>
+<p>実装によっては、ソースコードをバイトコードという中間命令へ変換し、そのバイトコードを仮想マシンで実行します。</p>
+<h3>8.3 JITコンパイル（Just-in-Time Compilation）</h3>
+<p>プログラムの実行中に機械語へのコンパイルを行う方式です。</p>
+<p>JavaScriptエンジンのV8などでは、インタプリタと複数段階のコンパイラを組み合わせて、起動速度と実行性能の両立を図っています。</p>
+<div>
+<svg viewBox="0 0 340 294" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="25" y="4" width="290" height="42" rx="6" fill="#64748b" fill-opacity=".09" stroke="#94a3b8"/>
+      <text x="170" y="21" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">JavaScriptソースコード</text>
+      <text x="170" y="36" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">人間が記述するコード</text>
+      
+        <path d="M170 46 v11 l-4 -4 m4 4 l4 -4" fill="none" stroke="currentColor" opacity=".5"/>
+      
+    
+      <rect x="25" y="60" width="290" height="42" rx="6" fill="#64748b" fill-opacity=".09" stroke="#94a3b8"/>
+      <text x="170" y="77" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">パーサー・AST</text>
+      <text x="170" y="92" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">構文解析・構文木の生成</text>
+      
+        <path d="M170 102 v11 l-4 -4 m4 4 l4 -4" fill="none" stroke="currentColor" opacity=".5"/>
+      
+    
+      <rect x="25" y="116" width="290" height="42" rx="6" fill="#64748b" fill-opacity=".09" stroke="#94a3b8"/>
+      <text x="170" y="133" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">バイトコード</text>
+      <text x="170" y="148" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">中間的な命令表現</text>
+      
+        <path d="M170 158 v11 l-4 -4 m4 4 l4 -4" fill="none" stroke="currentColor" opacity=".5"/>
+      
+    
+      <rect x="25" y="172" width="290" height="42" rx="6" fill="#2563eb" fill-opacity=".09" stroke="#2563eb"/>
+      <text x="170" y="189" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">インタプリタ・JITコンパイラ</text>
+      <text x="170" y="204" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">実行・プロファイリング・最適化</text>
+      
+        <path d="M170 214 v31 l-4 -4 m4 4 l4 -4" fill="none" stroke="currentColor" opacity=".5"/>
+      
+    
+      <rect x="25" y="248" width="290" height="42" rx="6" fill="#64748b" fill-opacity=".09" stroke="#94a3b8"/>
+      <text x="170" y="265" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">CPUによる機械語の実行</text>
+      <text x="170" y="280" font-size="10" fill="currentColor" opacity=".7" text-anchor="middle">実際のハードウェア処理</text>
+      
+    
+    <text x="180" y="235" font-size="9" fill="currentColor" opacity=".6">ネイティブ命令</text>
+  </svg>
+<small class="muted">JavaScriptエンジンの実行フローを簡略化したモデル。インタプリタ自体も機械語で動作します。</small>
+</div>
+<table><thead><tr><th>方式</th><th>変換・実行のタイミング</th><th>特徴</th></tr></thead><tbody><tr><td>AOT</td><td>実行前</td><td>事前に最適化できる</td></tr><tr><td>インタプリタ</td><td>実行時</td><td>実行開始までの変換負担を抑えやすい</td></tr><tr><td>JIT</td><td>実行中</td><td>実際の実行情報を利用して最適化できる</td></tr></tbody></table>
+<p>これらは排他的な分類ではありません。1つの言語処理系が複数の方式を採用することも一般的です。</p>
+<h3>8.4 TypeScriptはどこで処理されるのか</h3>
+<p>TypeScriptの場合は、通常、型情報を取り除いてJavaScriptへ変換する処理が加わります。</p>
+<pre><code>function add(a: number, b: number): number {
+  return a + b;
+}
+
+add(10, 20);
+</code></pre>
+<p>変換後のJavaScriptの例です。</p>
+<pre><code>function add(a, b) {
+  return a + b;
+}
+
+add(10, 20);
+</code></pre>
+<p>TypeScriptの型注釈は、通常、実行時には存在しません。</p>
+<p>したがって、TypeScriptで型を定義したからといって、外部APIから受け取ったデータの型が実行時に保証されるわけではありません。</p>
+<pre><code>type User = {
+  id: number;
+  name: string;
+};
+
+const user = (await response.json()) as User;
+</code></pre>
+<p>この <code>as User</code> は型アサーションであり、データの検証処理ではありません。</p>
+<p>実務では、外部から取得したデータに対して、必要に応じてZodなどを利用したランタイムバリデーションを実施します。</p></section>
+<section id="section-09"><h2>9. CPUコア・クロック周波数・並列処理</h2><h3>9.1 クロック周波数</h3>
+<p>CPUのクロック周波数は、1秒間に何回のクロックサイクルがあるかを表します。</p>
+<p>例えば、3GHzであれば、1秒間に30億クロックサイクルです。</p>
+<p>ただし、3GHzだから1秒間に必ず30億命令を実行できるわけではありません。</p>
+<p>命令の種類、メモリ待ち、パイプライン、CPUの内部構造などによって、1クロック当たりに完了する命令数は変わります。</p>
+<p>これをIPC（Instructions Per Cycle）と呼びます。</p>
+<h3>9.2 CPUコア</h3>
+<p>CPUコアは、命令を実行する処理単位です。</p>
+<p>複数のコアがあることで、複数の処理を物理的に同時実行できます。</p>
+<div>
+<svg viewBox="0 0 340 194" width="100%" role="img" style="max-width:100%;height:auto">
+    <text x="5" y="13" font-size="11" font-weight="bold" fill="currentColor">シングルコア：処理を順番に実行する例</text>
+    <text x="5" y="40" font-size="10" fill="currentColor">Core 1</text>
+    
+      <rect x="55" y="23" width="62" height="27" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="86" y="41" text-anchor="middle" font-size="11" fill="white">A</text>
+    
+      <rect x="120" y="23" width="62" height="27" rx="3" fill="#0d9488" fill-opacity=".85"/>
+      <text x="151" y="41" text-anchor="middle" font-size="11" fill="white">B</text>
+    
+      <rect x="185" y="23" width="62" height="27" rx="3" fill="#d97706" fill-opacity=".85"/>
+      <text x="216" y="41" text-anchor="middle" font-size="11" fill="white">C</text>
+    
+      <rect x="250" y="23" width="62" height="27" rx="3" fill="#7c3aed" fill-opacity=".85"/>
+      <text x="281" y="41" text-anchor="middle" font-size="11" fill="white">D</text>
+    
+    <text x="5" y="82" font-size="11" font-weight="bold" fill="currentColor">マルチコア：独立した処理を並列実行する例</text>
+    
+      <text x="5" y="107" font-size="10" fill="currentColor">Core 1</text>
+      <rect x="55" y="94" width="62" height="18" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="86" y="107" font-size="10" text-anchor="middle" fill="white">A</text>
+    
+      <text x="5" y="128" font-size="10" fill="currentColor">Core 2</text>
+      <rect x="55" y="115" width="62" height="18" rx="3" fill="#0d9488" fill-opacity=".85"/>
+      <text x="86" y="128" font-size="10" text-anchor="middle" fill="white">B</text>
+    
+      <text x="5" y="149" font-size="10" fill="currentColor">Core 3</text>
+      <rect x="55" y="136" width="62" height="18" rx="3" fill="#d97706" fill-opacity=".85"/>
+      <text x="86" y="149" font-size="10" text-anchor="middle" fill="white">C</text>
+    
+      <text x="5" y="170" font-size="10" fill="currentColor">Core 4</text>
+      <rect x="55" y="157" width="62" height="18" rx="3" fill="#7c3aed" fill-opacity=".85"/>
+      <text x="86" y="170" font-size="10" text-anchor="middle" fill="white">D</text>
+    
+    <path d="M55 183 H315 l-5 -4 m5 4 l-5 4" stroke="currentColor" opacity=".5" fill="none"/>
+    <text x="185" y="179" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">時間</text>
+  </svg>
+<small class="muted">処理A〜Dが互いに独立している場合の理想化した例</small>
+</div>
+<h3>9.3 コア数が2倍でも処理速度が2倍になるとは限らない</h3>
+<p>プログラムには、並列化できる部分と順番に実行する必要がある部分が存在します。</p>
+<p>並列化による高速化の限界を示す考え方が、<strong>アムダールの法則（Amdahl's Law）</strong>です。</p>
+<p>\[</p>
+<p>S(N)=\frac1</p>
+<p>\]</p>
+<ul>
+<li>\(S\)：理論上の高速化倍率</li>
+<li>\(P\)：並列化できる処理の割合</li>
+<li>\(N\)：並列処理に使用するコア数</li>
+</ul>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>マルチコアによる高速化の限界</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>並列化可能な処理の割合</span>
+<p><strong>80%</strong></p>
+</div>
+<span>CPUコア数</span>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">理論上の高速化</small>
+<strong>3.33倍</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">無限コアでの上限</small>
+<strong>5.00倍</strong>
+</div>
+</div>
+<svg viewBox="0 0 320 166" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <line x1="30" y1="138" x2="308" y2="138" stroke="currentColor" opacity=".1"/>
+      <text x="24" y="141" text-anchor="end" font-size="9" fill="currentColor">0</text>
+    
+      <line x1="30" y1="110" x2="308" y2="110" stroke="currentColor" opacity=".1"/>
+      <text x="24" y="113" text-anchor="end" font-size="9" fill="currentColor">8</text>
+    
+      <line x1="30" y1="82" x2="308" y2="82" stroke="currentColor" opacity=".1"/>
+      <text x="24" y="85" text-anchor="end" font-size="9" fill="currentColor">16</text>
+    
+      <line x1="30" y1="54" x2="308" y2="54" stroke="currentColor" opacity=".1"/>
+      <text x="24" y="57" text-anchor="end" font-size="9" fill="currentColor">24</text>
+    
+      <line x1="30" y1="26" x2="308" y2="26" stroke="currentColor" opacity=".1"/>
+      <text x="24" y="29" text-anchor="end" font-size="9" fill="currentColor">32</text>
+    
+    <path d="M30,134.5 L38.96774193548387,132.16666666666666 L47.935483870967744,130.5 L56.903225806451616,129.25 L65.87096774193549,128.27777777777777 L74.83870967741936,127.5 L83.80645161290323,126.86363636363636 L92.7741935483871,126.33333333333333 L101.74193548387096,125.88461538461539 L110.70967741935483,125.5 L119.6774193548387,125.16666666666667 L128.64516129032256,124.875 L137.61290322580646,124.61764705882352 L146.5806451612903,124.38888888888889 L155.5483870967742,124.18421052631578 L164.51612903225808,124 L173.48387096774192,123.83333333333333 L182.4516129032258,123.68181818181819 L191.41935483870967,123.54347826086956 L200.38709677419354,123.41666666666667 L209.3548387096774,123.3 L218.32258064516128,123.1923076923077 L227.29032258064515,123.09259259259258 L236.25806451612902,123 L245.2258064516129,122.91379310344827 L254.19354838709677,122.83333333333333 L263.1612903225806,122.75806451612902 L272.1290322580645,122.6875 L281.0967741935484,122.62121212121212 L290.06451612903226,122.55882352941177 L299.03225806451616,122.5 L308,122.44444444444444" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+    <path d="M30 138 H308 M30 138 V20" fill="none" stroke="currentColor" opacity=".3"/>
+    
+      <text x="30" y="151" font-size="9" fill="currentColor" text-anchor="middle">1</text>
+    
+      <text x="92.7741935483871" y="151" font-size="9" fill="currentColor" text-anchor="middle">8</text>
+    
+      <text x="164.51612903225808" y="151" font-size="9" fill="currentColor" text-anchor="middle">16</text>
+    
+      <text x="236.25806451612902" y="151" font-size="9" fill="currentColor" text-anchor="middle">24</text>
+    
+      <text x="308" y="151" font-size="9" fill="currentColor" text-anchor="middle">32</text>
+    
+    <circle cx="92.7741935483871" cy="126.33333333333333" r="4.5" fill="#2563eb" stroke="white"/>
+    <text x="170" y="164" text-anchor="middle" font-size="9" fill="currentColor">コア数</text>
+    <text x="30" y="12" font-size="9" fill="currentColor">高速化倍率</text>
+  </svg>
+<small class="muted">通信・同期・スケジューリングなどの追加コストを無視した理論値です。</small>
+</div>
+<p>並列化できる割合が80%の場合、CPUコアを無限に増やしても理論上の高速化は5倍が上限です。</p>
+<p>この考え方は、サーバーのスケールアウトや分散システムの設計にも応用できます。</p></section>
+<section id="section-10"><h2>10. 実務への応用</h2><h3>10.1 CPUバウンドとI/Oバウンド</h3>
+<p>アプリケーションの処理が遅い場合、まず何がボトルネックなのかを分類することが重要です。</p>
+<table><thead><tr><th>分類</th><th>CPUバウンド</th><th>I/Oバウンド</th></tr></thead><tbody><tr><td>主な制約</td><td>CPUの演算能力</td><td>入出力の待ち時間</td></tr><tr><td>具体例</td><td>画像変換、暗号化、大量の集計</td><td>API通信、DBアクセス、ファイル読み込み</td></tr><tr><td>CPU使用率</td><td>高くなりやすい</td><td>低い場合もある</td></tr><tr><td>主な改善策</td><td>アルゴリズム改善、並列化</td><td>キャッシュ、非同期処理、クエリ改善</td></tr></tbody></table>
+<p>例えば、WebアプリケーションのAPIが3秒かかっているとします。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>同じ3秒でも原因は異なる</strong>
+<div>
+<p><strong>ケースA：CPUバウンド</strong></p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div><span>演算 2,500ms</span></div>
+<div></div>
+<div></div>
+</div>
+<small class="muted">CPU演算の改善が効果的</small>
+</div>
+<div>
+<p><strong>ケースB：I/Oバウンド</strong></p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div><span>I/O待ち 2,700ms</span></div>
+<div></div>
+</div>
+<small class="muted">データベースやネットワークの改善が効果的</small>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted"><span>●</span> CPU演算</small>
+<small class="muted"><span>●</span> I/O待ち</small>
+<small class="muted"><span>●</span> その他</small>
+</div>
+<small class="muted">説明用の仮想的な処理時間の内訳</small>
+</div>
+<p>ケースBに対してCPU性能を向上させても、大きな改善は期待できません。</p>
+<p>パフォーマンス改善では、推測で最適化するのではなく、<strong>計測によってボトルネックを特定すること</strong>が重要です。</p>
+<h3>10.2 フロントエンド開発への応用</h3>
+<p>ブラウザでは、JavaScriptの実行、DOM操作、レイアウト計算、描画に関する多くの処理がメインスレッドに関係しています。</p>
+<p>重いJavaScript処理がメインスレッドを長時間占有すると、クリックへの応答やスクロールなどの操作性が低下する可能性があります。</p>
+<pre><code>button.addEventListener(&quot;click&quot;, () =&gt; {
+  // 重い同期処理
+  for (let i = 0; i &lt; 100_000_000; i++) {
+    Math.sqrt(i);
+  }
+});
+</code></pre>
+<p>処理内容によっては、Web Workerを使用して計算処理を別スレッドに移すことで、メインスレッドの負荷を軽減できます。</p>
+<pre><code>// main.js
+const worker = new Worker(&quot;./worker.js&quot;);
+
+worker.postMessage(100_000_000);
+
+worker.onmessage = (event) =&gt; {
+  console.log(event.data);
+};
+</code></pre>
+<pre><code>// worker.js
+self.onmessage = (event) =&gt; {
+  let result = 0;
+
+  for (let i = 0; i &lt; event.data; i++) {
+    result += Math.sqrt(i);
+  }
+
+  self.postMessage(result);
+};
+</code></pre>
+<p>Web Workerを使用すれば必ず計算自体が速くなるわけではありません。主なメリットは、メインスレッドの応答性を維持できることです。</p>
+<h3>10.3 個人開発への応用：地図・ランキングサービス</h3>
+<p>KurashiMapのような地理情報や統計データを扱うWebアプリケーションでは、データの取得と集計、ランキングの生成、地図の描画など、異なる種類の負荷が発生します。</p>
+<table><thead><tr><th>処理</th><th>想定される負荷</th><th>改善方法の例</th></tr></thead><tbody><tr><td>自治体データの取得</td><td>I/O</td><td>キャッシュ・一括取得</td></tr><tr><td>ランキングの生成</td><td>CPU・メモリ</td><td>事前集計・効率的なソート</td></tr><tr><td>大量の地図データの展開</td><td>CPU・メモリ</td><td>データ簡略化・遅延読み込み</td></tr><tr><td>地図の描画</td><td>CPU・GPU</td><td>クラスタリング・表示範囲の制限</td></tr><tr><td>DB検索</td><td>CPU・I/O</td><td>インデックス・クエリ改善</td></tr></tbody></table>
+<p>どの処理をブラウザで行い、どの処理をサーバーやビルド時に行うべきかという設計判断にも、コンピュータサイエンスの知識が役立ちます。</p>
+<h3>10.4 AI生成コードのレビューへの応用</h3>
+<p>AIが以下のようなコードを生成したとします。</p>
+<pre><code>const results = await Promise.all(
+  items.map(async (item) =&gt; {
+    return heavyCalculation(item);
+  })
+);
+</code></pre>
+<p>一見すると、複数の計算処理を並列化しているように見えます。</p>
+<p>しかし、<code>heavyCalculation()</code> が同期的なCPU演算であれば、<code>async</code> や <code>Promise.all()</code> を使用するだけでは複数のCPUコアに処理が分散されるわけではありません。</p>
+<p>このような場合には、Web WorkerやNode.jsのWorker Threadsなどを検討する必要があります。</p>
+<p><strong>コードが動作することと、コードが適切な実行モデルを採用していることは別問題です。</strong></p></section>
+<section id="section-11"><h2>11. ハンズオン：Macでコンピュータの内部状態を確認する</h2><p>普段使用しているMacのターミナルで、CPUやメモリの状態を確認してみましょう。</p>
+<h3>実習① CPUのアーキテクチャを確認する</h3>
+<pre><code>uname -m
+</code></pre>
+<p>Apple SiliconのMacでは、通常は以下のように表示されます。</p>
+<pre><code>arm64
+</code></pre>
+<p>Intel系の64ビット環境では <code>x86_64</code> と表示されます。Rosettaを使用している場合など、実行環境によって結果が異なることがあります。</p>
+<h3>実習② CPUコア数を確認する</h3>
+<pre><code>sysctl -n hw.physicalcpu
+</code></pre>
+<p>論理CPU数を確認する場合は以下です。</p>
+<pre><code>sysctl -n hw.logicalcpu
+</code></pre>
+<p>物理コア数と論理CPU数は、CPUのアーキテクチャによって異なる場合があります。</p>
+<h3>実習③ メモリ容量を確認する</h3>
+<pre><code>sysctl -n hw.memsize
+</code></pre>
+<p>結果はバイト単位で表示されます。</p>
+<p>GiB単位で表示する場合は以下です。</p>
+<pre><code>sysctl -n hw.memsize | awk '{print $1/1024/1024/1024 &quot; GiB&quot;}'
+</code></pre>
+<h3>実習④ CPUとメモリの使用状況を確認する</h3>
+<pre><code>top -o cpu
+</code></pre>
+<p>CPU使用率が高いプロセスを確認できます。終了する場合は <code>q</code> を押します。</p>
+<p>GUIで確認したい場合は、macOS標準のアクティビティモニタも利用できます。</p>
+<h3>実習⑤ JavaScriptの実行時間を計測する</h3>
+<p>Node.jsがインストールされている環境で、以下を実行してみましょう。</p>
+<pre><code>node -e '
+console.time(&quot;calculation&quot;);
+
+let result = 0;
+
+for (let i = 0; i &lt; 10_000_000; i++) {
+  result += Math.sqrt(i);
+}
+
+console.timeEnd(&quot;calculation&quot;);
+console.log(result);
+'
+</code></pre>
+<p>ループ回数を100万回、1,000万回、1億回に変更して、実行時間がどのように変化するか確認してください。</p>
+<p>ただし、JITコンパイル、CPUの動作周波数、バックグラウンドプロセスなどの影響があるため、実行時間は完全に比例するとは限りません。</p>
+<p>本格的な性能比較では、ウォームアップや複数回の計測も必要になります。</p></section>
+<section id="section-12"><h2>12. よくある誤解と注意点</h2><table><thead><tr><th>よくある誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>CPUのGHzが高ければ必ず速い</td><td>IPCやキャッシュ、処理内容にも依存する</td></tr><tr><td>メモリを増設すれば必ず速くなる</td><td>メモリ不足が原因でなければ改善しない場合もある</td></tr><tr><td>CPUコア数が2倍なら速度も2倍</td><td>並列化できない処理や同期コストが存在する</td></tr><tr><td>async/awaitでCPU処理が並列化される</td><td>非同期処理とCPU並列処理は異なる</td></tr><tr><td>TypeScriptの型は実行時にも保証される</td><td>型注釈は通常、実行時には存在しない</td></tr><tr><td>JavaScriptはCPUが直接実行する</td><td>言語処理系を介して実行される</td></tr><tr><td>キャッシュはWeb開発だけの概念</td><td>CPU、OS、DB、HTTPなど多くの階層に存在する</td></tr></tbody></table></section>
+<section id="glossary"><h2>13. 重要用語集</h2><div>
+<small class="muted">用語をタップすると意味を確認できます。</small>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>CPU</strong></p>
+</div>
+<span>プログラムの機械語命令を実行する中央処理装置。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>RAM</strong></p>
+</div>
+<span>実行中のプログラムやデータを保持する主記憶装置。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>レジスタ</strong></p>
+</div>
+<span>CPU内部で演算対象などを一時的に保持する高速な記憶領域。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>キャッシュ</strong></p>
+</div>
+<span>データへのアクセス時間を短縮するための高速な記憶領域。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>機械語</strong></p>
+</div>
+<span>CPUの命令セットに従って符号化された命令。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>ISA</strong></p>
+</div>
+<span>Instruction Set Architecture。ソフトウェアから見えるCPUの命令やレジスタなどの仕様。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>クロック周波数</strong></p>
+</div>
+<span>1秒間に発生するクロックサイクルの回数。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>IPC</strong></p>
+</div>
+<span>1クロックサイクル当たりに完了する命令数。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>コンパイラ</strong></p>
+</div>
+<span>プログラムを別の言語や命令形式に変換する処理系。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>インタプリタ</strong></p>
+</div>
+<span>プログラムの命令を実行時に解釈して処理する実行方式。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>JIT</strong></p>
+</div>
+<span>実行中にコードをコンパイルする技術。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>局所性</strong></p>
+</div>
+<span>最近使用したデータやその近傍が再び使用されやすい性質。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>CPUバウンド</strong></p>
+</div>
+<span>CPUの処理能力が主要な性能制約となる状態。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>I/Oバウンド</strong></p>
+</div>
+<span>入出力の待ち時間や帯域が主要な性能制約となる状態。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>抽象化</strong></p>
+</div>
+<span>下位の実装の詳細を隠し、扱いやすい概念やインターフェースを提供すること。</span>
+</div>
+</div></section>
+<section id="check"><h2>14. 理解度チェック</h2><p>全5問・100点満点。自分の言葉で説明してください。解答は提出後に確認できます。</p><p><strong>Q1（20点）</strong> CPU・メモリ・ストレージの役割の違いを説明してください。また、なぜストレージだけでコンピュータを構成しないのでしょうか。</p>
+<p><strong>Q2（20点）</strong> CPUが命令を実行する基本的な4つの段階を挙げ、それぞれの役割を説明してください。</p>
+<p><strong>Q3（20点）</strong> CPUキャッシュが存在する理由を説明してください。また、時間的局所性と空間的局所性とは何でしょうか。</p>
+<p><strong>Q4（20点）</strong> JavaScriptで重い同期計算を行う関数をasyncで囲み、Promise.all()で複数実行しました。この処理は複数のCPUコアに分散されるでしょうか。理由も説明してください。</p>
+<p><strong>Q5（20点）</strong> WebアプリのAPIの応答に5秒かかっていますが、サーバーのCPU使用率は10%程度です。どのようなボトルネックを疑い、何を計測しますか。</p><p><a href="../../tests/chapter/?quiz=chapter-001-quiz">理解度テストに進む</a></p><p>90〜100点：十分な理解、70〜89点：概ね理解、50〜69点：部分的な復習が必要、0〜49点：再学習推奨。</p></section>
+<section id="summary"><h2>15. 本日のまとめ</h2><p>今回の章で最も重要なのは、ソフトウェアの動作をハードウェアまで結びつけて考えられるようになることです。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>CPUは機械語命令を実行する</strong></p>
+<span>プログラミング言語は言語処理系を通じて実行される。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>データへのアクセスにもコストがある</strong></p>
+<span>メモリ階層とキャッシュによって、CPUの待ち時間を削減する。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>抽象化によって複雑さを管理する</strong></p>
+<span>便利な抽象化を利用しながら、その下位の仕組みも理解する。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>非同期処理と並列処理は異なる</strong></p>
+<span>async/awaitだけではCPU演算を複数コアに分散できない。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>性能改善はボトルネックの特定から始める</strong></p>
+<span>CPU・メモリ・I/Oのどこに問題があるのかを計測する。</span>
+</div>
+</div>
+</div>
+<p>エンジニアとして成長するためには、技術の使い方だけでなく、なぜその技術が必要なのか、内部で何が起きているのかを理解することが重要です。</p></section>
+<section id="references"><h2>16. 参考資料</h2><p>さらに理解を深めたい場合は、以下の公式ドキュメントや教育資料を参照してください。今回は基本原理を扱っているため、最新仕様のWeb調査は行っていません。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://www.nand2tetris.org/">Nand2Tetris</a></strong></p>
+<small class="muted">論理回路からCPU、OS、プログラミング言語までを体系的に学ぶ教育プロジェクト。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://v8.dev/docs">V8 Documentation</a></strong></p>
+<small class="muted">JavaScriptエンジンの内部構造やコンパイラ、実行時の最適化を学ぶための公式資料。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Guide/Data_structures">MDN — JavaScriptのデータ型とデータ構造</a></strong></p>
+<small class="muted">JavaScriptの数値表現やデータ型について理解を深める。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript Handbook</a></strong></p>
+<small class="muted">TypeScriptの型システムとJavaScriptとの関係を理解するための公式資料。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://nodejs.org/api/worker_threads.html">Node.js — Worker Threads</a></strong></p>
+<small class="muted">JavaScriptのCPU負荷が高い処理を別スレッドで実行する仕組み。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://support.apple.com/ja-jp/guide/activity-monitor/welcome/mac">Apple — アクティビティモニタユーザガイド</a></strong></p>
+<small class="muted">MacのCPU、メモリ、ディスクなどの使用状況を確認する方法。</small>
+</div>
+</div>
+</div></section>
+<section id="next"><h2>次回予告</h2><p>第2章 データの表現と文字コード</p></section>
+</template>
 </body>
 </html>
