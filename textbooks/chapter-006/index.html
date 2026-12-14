@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSの役割とカーネル | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js"></script>
+</head>
+<body data-page="chapter-006">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>OSの役割とカーネル</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="objectives"><h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> OSとカーネルの役割を区別できる</label></p><p><label><input type="checkbox" data-goal="goal-02"> ユーザーモードとカーネルモードの境界を説明できる</label></p><p><label><input type="checkbox" data-goal="goal-03"> システムコールとライブラリ関数の違いを説明できる</label></p><p><label><input type="checkbox" data-goal="goal-04"> CPU・メモリ・I/Oの資源管理を説明できる</label></p><p><label><input type="checkbox" data-goal="goal-05"> macOSとLinuxでプロセスやファイルを観察できる</label></p>
+</section>
+<section id="recap"><h2>前回の復習</h2>
+<p>第1〜5章ではCPU、メモリ階層、データ表現、データ構造、計算量を扱いました。アルゴリズムが効率的でも、実際のプログラムはCPU時間やメモリ、ストレージ、ネットワークを必要とします。複数のアプリがこれらを同時に使うとき、誰が調整するのでしょうか。それが今回の主題です。</p><p>例えば、ブラウザでページを開きながらIDEでビルドし、音楽を再生しても、通常は各アプリが互いのメモリを壊しません。CPUキャッシュだけではこの隔離は実現できません。CPUの特権機構、MMU、OSの管理が協調しています。</p>
+</section>
+<section id="foundations"><h2>基礎知識</h2>
+<h3>OSは資源管理者であり、抽象化の提供者</h3><p>Operating System（OS）はハードウェアの複雑さを隠し、アプリケーションが共通のインターフェースで資源を利用できるようにするソフトウェア群です。カーネルはその中核であり、特権を持ってCPU、メモリ、デバイスなどを管理します。シェルやGUI、標準ライブラリ、システムサービスはOSの利用環境を構成しますが、すべてがカーネル内で動くわけではありません。</p><table><thead><tr><th>資源</th><th>抽象化</th><th>管理の例</th></tr></thead><tbody><tr><td>CPU</td><td>プロセス・スレッド</td><td>実行可能なスレッドにCPU時間を配分</td></tr><tr><td>RAM</td><td>仮想アドレス空間</td><td>ページの割り当て、アクセス保護</td></tr><tr><td>ストレージ</td><td>ファイル・ディレクトリ</td><td>権限、キャッシュ、永続化</td></tr><tr><td>ネットワーク</td><td>ソケット</td><td>通信バッファ、プロトコル処理</td></tr><tr><td>デバイス</td><td>ドライバ・デバイスAPI</td><td>割り込み、転送、アクセス制御</td></tr></tbody></table><h3>抽象化の価値</h3><p>ファイルを読むアプリはSSDの物理配置を知る必要がありません。同じread系APIで通常ファイルやパイプ、ソケットなどを扱える場合があります。ただし、読み込み可能なサイズや待機条件、エラーの意味は対象によって異なります。抽象化は違いを完全に消すのではなく、共通部分を扱いやすくします。</p><p>OSのもう一つの価値は保護です。アプリがクラッシュしても通常は他のアプリを直接破壊しません。ただし共有ファイルの変更、資源枯渇、カーネルの不具合などを通じた影響はあり得ます。</p>
+</section>
+<section id="background"><h2>技術が生まれた背景</h2>
+<p>初期の計算機ではプログラムが機械を占有する形態が一般的でした。ジョブの切り替えや入出力の待機中に高価なCPUが遊休する問題があり、バッチ処理、マルチプログラミング、タイムシェアリングが発展しました。複数の利用者が同じ機械を共有するには、効率だけでなく保護と公平性も必要になります。</p><p>現代のOSでは、サーバー、スマートフォン、PCなど用途に応じて応答性、消費電力、スループット、予測可能性を調整します。全員に常に同じCPU時間を与えることが最適とは限りません。対話的な処理とバックグラウンド処理では要求が違うからです。</p><p>UNIX系の設計ではファイルやプロセスを中心としたインターフェースが普及しました。POSIXはその一部を標準化し、異なるOS間でソースコードを移植しやすくします。ただしABIやシステムコール番号、カーネル内部の実装まで同一になるわけではありません。</p>
+</section>
+<section id="internals"><h2>内部構造・動作原理</h2>
+<h3>1. 特権モードと保護境界</h3><p>CPUには実行権限を区別する仕組みがあります。例えばARM64では一般的なアプリがEL0、OSカーネルがEL1で実行されます（仮想化などではさらに別の例外レベルも使われます）。x86-64では一般にリング3とリング0を使います。ユーザーモードから特権命令を実行したり、許可されていないページにアクセスしたりすると例外が発生します。</p><p>ユーザーモードはログインユーザーの権限とは別概念です。管理者として起動したアプリでも通常はユーザーモードで実行されます。sudoはOSの認可上の資格情報を変える仕組みで、アプリを常時カーネルモードで実行するものではありません。</p><h3>2. システムコール</h3><p>アプリがファイルを開くとき、ランタイムや標準ライブラリを経由してカーネルに要求します。CPUの専用命令で制御をカーネルの入口へ移し、カーネルは要求番号、引数、アクセス権を確認します。処理結果を返してユーザーモードに戻ります。I/Oがまだ完了していなければ、呼び出し元スレッドが待機状態になり、別のスレッドが実行される場合があります。</p><p>モード切替とコンテキストスイッチは異なります。前者は同じスレッドが異なる特権で実行されること、後者は実行主体を切り替えることです。すべてのシステムコールで別のスレッドへ切り替わるわけではありません。</p><h3>3. 割り込みと例外</h3><p>割り込みはデバイスの完了通知やタイマーなど、実行中の命令とは非同期に発生するイベントです。例外はページフォルトや不正命令など、実行中の命令に関連して発生します。システムコールもアーキテクチャに応じた同期的な制御移行を利用します。カーネルは状態を保存し、必要な処理を行って実行を再開するか、別の実行主体を選択します。</p><h3>4. CPUの管理</h3><p>スケジューラは実行可能なスレッドから次に走らせるものを選びます。単一コアではある瞬間に実行できるスレッドは原則1つですが、短時間で切り替えることで並行性を実現します。複数コアでは物理的な並列実行も可能です。待機中のスレッドは通常CPUを占有しません。ビジーループで待つ実装とはこの点が異なります。</p><h3>5. メモリの管理</h3><p>プロセスには仮想アドレス空間があり、MMUがページテーブルに基づいて物理アドレスへの変換とアクセス権の確認を行います。TLBは変換結果をキャッシュします。ページフォルトは必ずしも異常ではなく、未割り当てページの準備やファイルからの読み込みなど正常な処理でも発生します。無効なアクセスならOSがプロセスにエラーを通知することがあります。</p><p>仮想メモリは単にRAM不足をSSDで補う仕組みではありません。隔離、共有マッピング、遅延割り当てなども重要な目的です。メモリ圧迫時にはOSがキャッシュの回収、圧縮、スワップなどを行うことがあります。実装はOSによって異なります。</p><h3>6. ファイルとI/O</h3><p>openで得られるファイルディスクリプタはプロセス内の整数ハンドルです。カーネル側のオープンファイル情報への参照としてreadやwriteで利用されます。読み込みはページキャッシュから返ることもあり、毎回物理SSDにアクセスするとは限りません。writeの成功も通常は永続化の完了を保証しません。耐障害性が必要ならfsyncなどの意味とファイルシステムの保証を確認します。</p><p>デバイスドライバはハードウェア固有の制御を担当します。DMA対応デバイスはCPUが全バイトをコピーしなくてもメモリとの転送を行えます。カーネルは転送の設定、保護、完了処理を担当します。</p><h3>7. カーネルの設計</h3><table><thead><tr><th>方式</th><th>特徴</th><th>例</th></tr></thead><tbody><tr><td>モノリシック</td><td>主要なOSサービスをカーネル空間で実行。モジュール化も可能</td><td>Linux</td></tr><tr><td>マイクロカーネル</td><td>最小限の機能を特権側に置き、サービスを別の保護領域に分離する設計</td><td>seL4など</td></tr><tr><td>複合的な設計</td><td>複数の設計思想を組み合わせる</td><td>macOSのXNU（Mach、BSD、I/O Kitなど）</td></tr></tbody></table><p>分類は設計の理解に役立ちますが、性能や安全性を分類名だけで判断することはできません。IPCの頻度、ドライバの構成、検証方法など具体的な実装が重要です。</p>
+</section>
+<section id="diagrams"><h2>図解</h2>
+<h3>ファイル読み込みの経路</h3><svg viewBox="0 0 360 310" role="img" aria-label="アプリからライブラリ、カーネル、キャッシュとデバイスへ至る経路" style="width:100%;max-width:540px;height:auto"><g stroke="#64748b" fill="none"><rect x="45" y="10" width="270" height="42" rx="6"/><rect x="45" y="70" width="270" height="42" rx="6"/><path d="M180 52 V70 M180 112 V156 M175 149 L180 156 L185 149"/><path d="M5 132 H355" stroke-dasharray="5 4"/><rect x="45" y="156" width="270" height="42" rx="6"/><path d="M180 198 V216 H90 V234 M180 216 H270 V234"/><rect x="10" y="234" width="160" height="52" rx="6"/><rect x="190" y="234" width="160" height="52" rx="6"/></g><g fill="currentColor" text-anchor="middle" font-size="12"><text x="180" y="35">Node.js アプリ</text><text x="180" y="95">ランタイム・ライブラリ</text><text x="280" y="125">ユーザーモード</text><text x="280" y="145">カーネルモード</text><text x="180" y="180">システムコール・VFS</text><text x="90" y="255">ページキャッシュ</text><text x="90" y="273">ヒット時</text><text x="270" y="255">ドライバ・SSD</text><text x="270" y="273">必要な場合</text></g></svg><p>概念図です。実際の経路はOS、ファイルシステム、I/O方式によって異なります。キャッシュミス時にもキャッシュを経由してデータが供給されることがあります。</p><h3>CPUと待機の関係</h3><svg viewBox="0 0 360 135" role="img" aria-label="スレッドAがI/O待ちの間にBがCPUを使う模式図" style="width:100%;max-width:540px;height:auto"><g fill="currentColor" font-size="12"><text x="5" y="33">A</text><text x="5" y="75">B</text><text x="35" y="120">時間 →</text></g><rect x="35" y="15" width="80" height="28" fill="#2563eb"/><rect x="115" y="15" width="145" height="28" fill="#64748b"/><rect x="260" y="15" width="80" height="28" fill="#2563eb"/><rect x="115" y="57" width="145" height="28" fill="#0d9488"/><g fill="white" font-size="11" text-anchor="middle"><text x="75" y="33">実行</text><text x="187" y="33">I/O待機</text><text x="300" y="33">再開</text><text x="187" y="75">実行</text></g></svg><p>単一コアの単純化モデルであり、時間幅は実測値ではありません。Aが待機する間にBがCPUを利用できることを表しています。</p>
+</section>
+<section id="examples"><h2>コード例・コマンド例</h2>
+<h3>実験1：macOSとLinuxの識別</h3><pre><code>uname -s
+uname -m
+uname -r
+# macOSのみ
+sw_vers
+# Linuxのみ
+cat /etc/os-release</code></pre><p>macOSのuname -sはDarwin、LinuxではLinuxが返ります。uname -rはカーネルのリリースを示し、製品OSのバージョンと同じとは限りません。Apple SiliconのmacOSとARM64 Linuxは命令セットが近くても、システムコールABIや実行ファイル形式が異なります。</p><h3>実験2：シェルとプロセス</h3><pre><code>echo $$
+ps -p $$ -o pid,ppid,comm
+sleep 5 &amp;
+child=$!
+ps -p "$child" -o pid,ppid,comm
+wait "$child"</code></pre><p>$$はシェルのPID、$!は直前にバックグラウンド起動したジョブのPIDです。sleepは通常ほとんどCPUを消費せず、タイマーを待ちます。PIDは終了後に再利用され得るため永続的な識別子ではありません。</p><h3>実験3：ファイルディスクリプタ</h3><pre><code>node -e 'const fs=require("node:fs"); const fd=fs.openSync("/dev/null","r"); try { console.log(fd); } finally { fs.closeSync(fd); }'</code></pre><p>表示される整数は実行環境によって異なります。一般的に0、1、2は標準入力・標準出力・標準エラーですが、追加FDの値は固定ではありません。finallyで閉じることで例外時の資源漏れを防ぎます。</p><h3>実験4：同期I/Oとイベントループ</h3><pre><code>const fs = require('node:fs');
+const { performance } = require('node:perf_hooks');
+const start = performance.now();
+setTimeout(() =&gt; console.log('timer:', performance.now()-start), 0);
+for (let i=0; i&lt;1000; i++) fs.readFileSync('/dev/null');
+console.log('sync done:', performance.now()-start);</code></pre><p>Node.jsで実行すると同期ループが終わってからタイマーのコールバックが実行されます。/dev/nullは通常のSSDファイルとは異なるため、これはイベントループのブロッキングを観察する実験であり、ディスク性能のベンチマークではありません。</p><p>非同期版では処理を待つ間にイベントループが他のコールバックを処理できます。ただし無制限に並行実行するとFDやメモリを圧迫します。</p><pre><code>const { readFile } = require('node:fs/promises');
+async function readBatch(paths) {
+  for (let i = 0; i &lt; paths.length; i += 8) {
+    const results = await Promise.allSettled(
+      paths.slice(i, i + 8).map(p =&gt; readFile(p))
+    );
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
+        console.log(result.value.length);
+      } else console.error(result.reason.message);
+    }
+  }
+}
+readBatch(['/dev/null', '/dev/null']).catch(console.error);</code></pre><p>この例は最大8件ずつ処理する簡易的なバッチ方式です。大きなファイルにはストリーム処理も検討します。非同期ファイルAPIはNode.jsでは一般にlibuvのスレッドプールを利用しますが、すべての非同期APIが同じ実装ではありません。</p><h3>実験5：OSの観測</h3><pre><code># macOS
+vm_stat
+memory_pressure
+# Linux
+free -h
+vmstat 1 5
+# 両方（出力形式は異なる）
+ps -ax -o pid,ppid,comm
+iostat</code></pre><p>vm_statのページサイズは出力冒頭で確認します。累積カウンタと現在値を区別し、複数時点で観察してください。iostatはOSごとにオプションや列の意味が異なるためman iostatを参照します。Linuxのstraceはシステムコールを観察できますがmacOSには標準搭載されていません。macOSのfs_usageなどは権限やOSの保護機構により観測範囲が制限されます。</p>
+</section>
+<section id="practice"><h2>実務での活用方法</h2>
+<h3>ケース1：CPUが低いのにAPIが遅い</h3><p>応答時間をCPU実行時間と待ち時間に分けて考えます。例えばDB応答待ち、ディスクI/O、ロック、接続プール待ちなどではCPUが低くてもレイテンシが増えます。まずリクエストのトレースで遅い区間を特定し、OSの指標と時刻を突き合わせます。CPU使用率の平均値だけで判断せず、コア単位の偏りも確認します。</p><h3>ケース2：AI生成コードのレビュー</h3><p>大量のファイルをPromise.allで一度に読むコードは、非同期でも安全とは限りません。OSのFD上限、ランタイムのスレッドプール、メモリ使用量、ストレージの処理能力が制約になります。入力件数とサイズに上限を設け、並行数を制御し、エラー時にハンドルを閉じる設計を確認します。</p><h3>ケース3：コンテナとOS</h3><p>Linuxコンテナは通常ホストのLinuxカーネルを共有し、namespaceで見える資源を分離し、cgroupで資源を制御します。macOSでLinuxコンテナを動かす一般的な環境ではLinux仮想マシンが介在します。そのためホストとコンテナ内でunameやメモリ指標が異なることがあります。</p><h3>ケース4：性能の測定</h3><p>ファイルを繰り返し読むベンチマークでは、初回と2回目以降でページキャッシュの状態が異なる可能性があります。計測条件、データサイズ、反復回数、中央値とばらつきを記録します。キャッシュを消すために本番環境のOS設定を変更するのではなく、隔離した検証環境を利用してください。</p>
+</section>
+<section id="cautions"><h2>よくある誤解・注意点</h2>
+<table><thead><tr><th>誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>OS＝カーネル</td><td>カーネルはOSの中核。ユーザー空間のサービスもOS環境を構成する。</td></tr><tr><td>rootならカーネルモード</td><td>ユーザー資格情報とCPU特権レベルは別。</td></tr><tr><td>API呼び出し＝システムコール1回</td><td>ライブラリ内だけで完結する場合も複数回呼ぶ場合もある。</td></tr><tr><td>システムコールは必ずコンテキストスイッチ</td><td>特権移行とスレッド切替は別。</td></tr><tr><td>非同期なら処理自体が高速化</td><td>待機中に別の仕事を進められるが、個別I/Oの時間は短くなるとは限らない。</td></tr><tr><td>空きRAMが少ない＝異常</td><td>キャッシュ利用もある。メモリ圧迫やスワップの推移を見る。</td></tr><tr><td>write成功＝電源断でも安全</td><td>永続化保証はAPIとストレージの契約による。</td></tr></tbody></table>
+</section>
+<section id="glossary"><h2>重要用語集</h2>
+<dl><dt><strong>カーネル</strong></dt><dd>特権側で資源管理や保護を担うOSの中核。</dd><dt><strong>システムコール</strong></dt><dd>ユーザー空間からカーネル機能を要求するインターフェース。</dd><dt><strong>プロセス</strong></dt><dd>実行中のプログラムとアドレス空間などの資源のまとまり。</dd><dt><strong>スレッド</strong></dt><dd>スケジューリングされる実行の流れ。</dd><dt><strong>MMU</strong></dt><dd>アドレス変換とメモリ保護を担うハードウェア。</dd><dt><strong>ページフォルト</strong></dt><dd>ページへのアクセスに対してCPUが発生させる例外。</dd><dt><strong>FD</strong></dt><dd>ファイルなどのオープン資源を参照する整数ハンドル。</dd><dt><strong>VFS</strong></dt><dd>異なるファイルシステムを共通の操作で扱う抽象化層。</dd><dt><strong>IPC</strong></dt><dd>プロセス間通信。</dd><dt><strong>ABI</strong></dt><dd>バイナリレベルの呼び出し規約やデータ表現などの契約。</dd></dl>
+</section>
+<section id="check"><h2>理解度チェック</h2>
+<p>全5問・各20点・100点満点。提出後に模範解答と採点基準を確認できます。</p><ol><li>OSがアプリケーションに提供する抽象化と資源管理について、具体例を挙げて説明してください。</li><li>ユーザーモードのアプリが任意の物理メモリやデバイスを直接操作できない理由と、正規の操作経路を説明してください。</li><li>Node.jsのreadFileSyncが必ず1回のシステムコールに対応するとは限らない理由を説明してください。</li><li>CPU使用率が低いのにAPI応答が遅い場合、OSの観点から疑う原因と確認方法を2つ挙げてください。</li><li>大量のファイルを同期APIで読み込むNode.jsサーバーの問題と改善策を説明してください。</li></ol><p><a href="../../tests/chapter/?quiz=chapter-006-quiz">理解度テストへ進む</a></p>
+</section>
+<section id="summary"><h2>本日のまとめ</h2>
+<p>OSは抽象化、資源配分、保護を提供します。カーネルはCPUの特権機構やMMUを利用し、システムコールを通じてアプリの要求を処理します。I/O待機とCPU実行は別の状態であり、同期・非同期の選択は応答性と資源消費に影響します。</p><p>今日の到達目標は、アプリからハードウェアまでの経路を説明し、性能問題をCPU・メモリ・I/Oの観点で切り分けられることです。コマンドの暗記より、何を観測しているかを理解してください。</p>
+</section>
+<section id="references"><h2>参考資料</h2>
+<ul><li><a href="https://docs.kernel.org/">Linux Kernel Documentation</a> — カーネルの各サブシステム。</li><li><a href="https://github.com/apple-oss-distributions/xnu">Apple XNU source</a> — macOSカーネルの構成。</li><li><a href="https://pubs.opengroup.org/onlinepubs/9799919799/">POSIX.1-2024</a> — 標準インターフェース。</li><li><a href="https://nodejs.org/api/fs.html">Node.js File system API</a> — 同期・非同期ファイル操作。</li><li><a href="https://docs.kernel.org/admin-guide/mm/index.html">Linux Memory Management</a> — メモリ管理。</li><li><a href="https://docs.libuv.org/en/v1.x/threadpool.html">libuv Thread pool</a> — ファイルI/Oなどの実行基盤。</li></ul>
+</section>
+<section id="next"><h2>次回予告</h2>
+<p>第7章「プロセスとスレッド」では、PID、プロセスとスレッドの資源共有、並行性と並列性、スケジューリング、コンテキストスイッチを詳しく扱います。</p>
+</section>
+</template>
+</body>
+</html>
