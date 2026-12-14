@@ -14,5 +14,1530 @@
 <div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>CPUとメモリ階層</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
 <footer id="footer"></footer>
 
+<template id="article-body">
+<p class="muted">原稿から移行した教材です。図解の一部は静的表示で、操作版を別途掲載しています。</p>
+<section id="introduction"><p>同じ計算量のプログラムでも、実行速度が大きく異なることがあります。また、CPUの性能が十分に高いにもかかわらず、アプリケーションの動作が遅くなることもあります。</p>
+<p>その理由の一つが、<strong>CPUとメモリの間に存在する性能差</strong>です。</p>
+<p>今回は、CPUがどのようにデータへアクセスしているのか、なぜ複数の記憶装置が存在するのか、プログラムの書き方によってメモリアクセスの効率がどう変化するのかを学びます。</p>
+<p>第1章で学習したCPUキャッシュについても、さらに深掘りしていきます。</p>
+<p>なお、前回の次回予告ではアルゴリズムと計算量を予定していましたが、今回は学習ロードマップの参照情報に従い、第3章を「CPUとメモリ階層」とします。</p></section>
+<section id="objectives"><h2>1. 学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> レジスタ・キャッシュ・RAM・SSDの関係を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> メモリ階層が存在する理由を理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-03"> CPUキャッシュの内部構造と動作原理を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-04"> 時間的局所性・空間的局所性を理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-05"> メモリアクセスやメモリ消費量の知識を実務に応用できる</label></p></section>
+<section id="recap"><h2>2. 前回の復習</h2><p>第2章では、コンピュータが数値や文字列をどのように表現しているのかを学習しました。</p>
+<p>前回までの学習で、特に以下の知識を定着させておきましょう。</p>
+<table><thead><tr><th>用語</th><th>復習内容</th></tr></thead><tbody><tr><td>浮動小数点数</td><td>有限のビット数では正確に表現できない数値が存在する</td></tr><tr><td>Unicode</td><td>文字などにコードポイントを割り当てる標準</td></tr><tr><td>UTF-8</td><td>コードポイントを1〜4バイトに符号化する方式</td></tr><tr><td>UTF-16</td><td>16ビットを基本単位とする符号化方式</td></tr><tr><td>CPUキャッシュ</td><td>命令やデータへのアクセスを高速化する仕組み</td></tr><tr><td>メモ化</td><td>計算結果を保存し、同じ計算の再実行を避ける手法</td></tr></tbody></table>
+<p>今回はCPUキャッシュについて、重点的に解説します。</p></section>
+<section id="section-03"><h2>3. なぜコンピュータには複数の記憶装置があるのか</h2><h3>3.1 CPUとメモリの性能差</h3>
+<p>CPUは非常に高速に命令を実行できます。</p>
+<p>例えば、クロック周波数が3GHzのCPUでは、1秒間に30億回のクロックサイクルが発生します。</p>
+<p>1クロックにかかる時間は、約0.33ナノ秒です。</p>
+<p>一方、メインメモリからデータを取得するには、数十〜100ナノ秒以上かかることがあります。</p>
+<p>仮にメモリアクセスに100ナノ秒かかるとすると、3GHzのCPUでは約300クロックサイクルに相当します。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>CPUとメモリの速度差</strong>
+<small class="muted">3GHzのCPUを想定した概念的な比較</small>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>CPUの1クロック</strong></p>
+<span>約0.33ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>メインメモリへのアクセス</strong></p>
+<span>100ns</span>
+</div>
+<div></div>
+</div>
+<hr>
+<small class="muted">メモリアクセス時間に相当するクロック数</small>
+<strong>約300クロック</strong>
+<small class="muted">実際のCPUは複数の命令を並行処理できるため、この時間すべてがCPUの停止時間になるとは限りません。</small>
+</div>
+<p>CPUの演算能力が高くても、必要なデータが届かなければ処理を進められません。</p>
+<p>このCPUとメモリの性能差に起因する問題は、<strong>メモリウォール（Memory Wall）</strong>と呼ばれます。</p>
+<h3>3.2 すべてのメモリを高速化できないのか</h3>
+<p>高速な記憶装置には、一般的に以下のような制約があります。</p>
+<ul>
+<li>製造コストが高い</li>
+<li>大容量化が難しい</li>
+<li>チップ上の面積を多く消費する</li>
+<li>消費電力や発熱に関する制約がある</li>
+</ul>
+<p>そこで、少量の高速な記憶装置と、大容量の低速な記憶装置を組み合わせる設計が採用されています。</p>
+<p>これが<strong>メモリ階層（Memory Hierarchy）</strong>です。</p></section>
+<section id="section-04"><h2>4. メモリ階層の全体像</h2><div>
+<svg viewBox="0 0 350 330" width="100%" role="img" style="max-width:100%;height:auto">
+    <text x="175" y="15" font-size="11" fill="currentColor" text-anchor="middle">高速・小容量・単位容量あたり高コスト</text>
+    
+      <rect x="130" y="29" width="90" height="37" rx="4" fill="#1d4ed8"/>
+      <text x="175" y="44" font-size="11" font-weight="bold" text-anchor="middle" fill="white">レジスタ</text>
+      <text x="175" y="57" font-size="9" text-anchor="middle" fill="white" opacity=".85">Registers</text>
+    
+      <rect x="110" y="70" width="130" height="37" rx="4" fill="#2563eb"/>
+      <text x="175" y="85" font-size="11" font-weight="bold" text-anchor="middle" fill="white">L1キャッシュ</text>
+      <text x="175" y="98" font-size="9" text-anchor="middle" fill="white" opacity=".85">L1 Cache</text>
+    
+      <rect x="90" y="111" width="170" height="37" rx="4" fill="#3b82f6"/>
+      <text x="175" y="126" font-size="11" font-weight="bold" text-anchor="middle" fill="white">L2キャッシュ</text>
+      <text x="175" y="139" font-size="9" text-anchor="middle" fill="white" opacity=".85">L2 Cache</text>
+    
+      <rect x="70" y="152" width="210" height="37" rx="4" fill="#0d9488"/>
+      <text x="175" y="167" font-size="11" font-weight="bold" text-anchor="middle" fill="white">L3キャッシュなど</text>
+      <text x="175" y="180" font-size="9" text-anchor="middle" fill="white" opacity=".85">Last Level Cache</text>
+    
+      <rect x="50" y="193" width="250" height="37" rx="4" fill="#64748b"/>
+      <text x="175" y="208" font-size="11" font-weight="bold" text-anchor="middle" fill="white">メインメモリ</text>
+      <text x="175" y="221" font-size="9" text-anchor="middle" fill="white" opacity=".85">RAM</text>
+    
+      <rect x="30" y="234" width="290" height="37" rx="4" fill="#b45309"/>
+      <text x="175" y="249" font-size="11" font-weight="bold" text-anchor="middle" fill="white">SSD</text>
+      <text x="175" y="262" font-size="9" text-anchor="middle" fill="white" opacity=".85">Secondary Storage</text>
+    
+      <rect x="10" y="275" width="330" height="37" rx="4" fill="#92400e"/>
+      <text x="175" y="290" font-size="11" font-weight="bold" text-anchor="middle" fill="white">HDDなど</text>
+      <text x="175" y="303" font-size="9" text-anchor="middle" fill="white" opacity=".85">Secondary Storage</text>
+    
+    <text x="175" y="327" font-size="11" fill="currentColor" text-anchor="middle">低速・大容量・単位容量あたり低コスト</text>
+  </svg>
+<small class="muted">一般的なコンピュータのメモリ階層。実際のキャッシュ構成はCPUによって異なります。</small>
+</div>
+<h3>4.1 各階層の比較</h3>
+<table><thead><tr><th>記憶装置</th><th>容量の目安</th><th>アクセス遅延の目安</th></tr></thead><tbody><tr><td>レジスタ</td><td>数百B〜数KB程度</td><td>1ns未満相当</td></tr><tr><td>L1キャッシュ</td><td>数十〜数百KB</td><td>0.5〜2ns</td></tr><tr><td>L2キャッシュ</td><td>数百KB〜数十MB</td><td>2〜10ns</td></tr><tr><td>L3キャッシュ等</td><td>数MB〜数十MB以上</td><td>10〜40ns</td></tr><tr><td>RAM</td><td>数GB〜数百GB</td><td>50〜150ns</td></tr><tr><td>SSD</td><td>数百GB〜数TB</td><td>数十〜数百μs</td></tr><tr><td>HDD</td><td>数TB以上</td><td>数ms〜十数ms</td></tr></tbody></table>
+<small class="muted">数値は理解のための代表的な概算です。CPUの設計、アクセス方法、負荷、ストレージの種類などによって大きく異なります。</small>
+<div>
+<strong>アクセス遅延の比較</strong>
+<small class="muted">代表値を用いた対数スケール</small>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>レジスタ</span>
+<span>0.3 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>L1</span>
+<span>1 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>L2</span>
+<span>5 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>L3</span>
+<span>20 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>RAM</span>
+<span>100 ns</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>SSD</span>
+<span>100 μs</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>HDD</span>
+<span>10 ms</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+</div>
+<h3>4.2 人間の時間感覚に置き換える</h3>
+<p>ナノ秒という単位では、速度差を直感的に理解しにくいと思います。</p>
+<p>そこで、L1キャッシュへのアクセス時間を1秒と仮定してみましょう。</p>
+<table><thead><tr><th>記憶装置</th><th>人間の時間に換算</th></tr></thead><tbody><tr><td>L1キャッシュ</td><td>1秒</td></tr><tr><td>L2キャッシュ</td><td>5秒</td></tr><tr><td>L3キャッシュ</td><td>20秒</td></tr><tr><td>RAM</td><td>1分40秒</td></tr><tr><td>SSD</td><td>約27.8時間</td></tr><tr><td>HDD</td><td>約116日</td></tr></tbody></table>
+<p>同じデータを取得する場合でも、どの階層にデータが存在するかによって、これほど大きな差が生じます。</p>
+<p>CPUキャッシュが重要である理由が見えてきたと思います。</p></section>
+<section id="section-05"><h2>5. 各記憶装置の内部構造</h2><h3>5.1 レジスタ（Register）</h3>
+<p>レジスタは、CPU内部に存在する非常に高速な記憶領域です。</p>
+<p>CPUが命令を実行する際に必要となる値や、演算結果などを保持します。</p>
+<p>例えば、次の加算処理を考えます。</p>
+<pre><code>const a = 10;
+const b = 20;
+const c = a + b;
+</code></pre>
+<p>概念的には、CPU内部で以下のような処理が行われます。</p>
+<div>
+<svg viewBox="0 0 340 194" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="15" y="5" width="310" height="182" rx="9" fill="#2563eb" fill-opacity=".04" stroke="#2563eb" stroke-opacity=".5"/>
+    <text x="170" y="24" font-size="12" font-weight="bold" fill="currentColor" text-anchor="middle">CPU内部</text>
+    <rect x="40" y="39" width="110" height="48" rx="5" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
+    <rect x="190" y="39" width="110" height="48" rx="5" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
+    <text x="95" y="56" font-size="10" text-anchor="middle" fill="currentColor">レジスタ R1</text>
+    <text x="95" y="76" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">10</text>
+    <text x="245" y="56" font-size="10" text-anchor="middle" fill="currentColor">レジスタ R2</text>
+    <text x="245" y="76" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">20</text>
+    <path d="M95 87 V99 H150 V110 M245 87 V99 H190 V110" stroke="currentColor" opacity=".5" fill="none"/>
+    <rect x="120" y="110" width="100" height="27" rx="5" fill="#0d9488"/>
+    <text x="170" y="128" font-size="12" fill="white" text-anchor="middle">ALU：加算</text>
+    <path d="M170 137 V149" stroke="currentColor" opacity=".5"/>
+    <rect x="110" y="149" width="120" height="28" rx="5" fill="#2563eb" fill-opacity=".15" stroke="#2563eb"/>
+    <text x="170" y="167" font-size="12" text-anchor="middle" fill="currentColor">R3 = 30</text>
+  </svg>
+<small class="muted">実際の命令やレジスタ割り当ては、CPUや言語処理系によって異なります。</small>
+</div>
+<p>レジスタは、CPUが直接扱う作業領域と考えると理解しやすいでしょう。</p>
+<p>JavaScriptでは、変数をどのレジスタに割り当てるかを開発者が通常指定することはありません。JITコンパイラなどの言語処理系が判断します。</p>
+<h3>5.2 CPUキャッシュ</h3>
+<p>CPUキャッシュは、メインメモリ上の命令やデータの一部を高速な記憶領域に保持する仕組みです。</p>
+<p>多くのCPUでは、キャッシュが複数の階層に分かれています。</p>
+<div>
+<svg viewBox="0 0 340 280" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="5" y="5" width="330" height="211" rx="8" fill="#64748b" fill-opacity=".05" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="170" y="21" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">CPU</text>
+    
+      <rect x="20" y="31" width="140" height="130" rx="6" fill="#2563eb" fill-opacity=".06" stroke="#2563eb" stroke-opacity=".6"/>
+      <rect x="30" y="41" width="120" height="31" rx="4" fill="#2563eb"/>
+      <text x="90" y="61" font-size="11" fill="white" text-anchor="middle">CPUコア 1</text>
+      <path stroke="currentColor" opacity=".5"/>
+      <rect x="30" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
+      <rect x="93" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
+      <text x="58.5" y="95" font-size="9" fill="currentColor" text-anchor="middle">L1命令</text>
+      <text x="58.5" y="106" font-size="8" fill="currentColor" text-anchor="middle">L1I</text>
+      <text x="121.5" y="95" font-size="9" fill="currentColor" text-anchor="middle">L1データ</text>
+      <text x="121.5" y="106" font-size="8" fill="currentColor" text-anchor="middle">L1D</text>
+      <rect x="30" y="123" width="120" height="27" rx="4" fill="#0d9488" fill-opacity=".17" stroke="#0d9488"/>
+      <text x="90" y="140" font-size="11" text-anchor="middle" fill="currentColor">L2キャッシュ</text>
+      <path stroke="currentColor" opacity=".5"/>
+    
+      <rect x="180" y="31" width="140" height="130" rx="6" fill="#2563eb" fill-opacity=".06" stroke="#2563eb" stroke-opacity=".6"/>
+      <rect x="190" y="41" width="120" height="31" rx="4" fill="#2563eb"/>
+      <text x="250" y="61" font-size="11" fill="white" text-anchor="middle">CPUコア 2</text>
+      <path stroke="currentColor" opacity=".5"/>
+      <rect x="190" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
+      <rect x="253" y="83" width="57" height="29" rx="3" fill="#3b82f6" fill-opacity=".2" stroke="#3b82f6"/>
+      <text x="218.5" y="95" font-size="9" fill="currentColor" text-anchor="middle">L1命令</text>
+      <text x="218.5" y="106" font-size="8" fill="currentColor" text-anchor="middle">L1I</text>
+      <text x="281.5" y="95" font-size="9" fill="currentColor" text-anchor="middle">L1データ</text>
+      <text x="281.5" y="106" font-size="8" fill="currentColor" text-anchor="middle">L1D</text>
+      <rect x="190" y="123" width="120" height="27" rx="4" fill="#0d9488" fill-opacity=".17" stroke="#0d9488"/>
+      <text x="250" y="140" font-size="11" text-anchor="middle" fill="currentColor">L2キャッシュ</text>
+      <path stroke="currentColor" opacity=".5"/>
+    
+    <rect x="20" y="176" width="300" height="28" rx="4" fill="#0d9488" fill-opacity=".15" stroke="#0d9488"/>
+    <text x="170" y="194" font-size="11" text-anchor="middle" fill="currentColor">共有キャッシュ（L3など）</text>
+    <path d="M170 216 V239" stroke="currentColor" opacity=".5"/>
+    <rect x="20" y="239" width="300" height="35" rx="5" fill="#64748b" fill-opacity=".15" stroke="#64748b"/>
+    <text x="170" y="261" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">メインメモリ（RAM）</text>
+  </svg>
+<small class="muted">一般的なマルチコアCPUの概念図。L2の共有範囲や最終レベルキャッシュの構成は製品によって異なります。</small>
+</div>
+<table><thead><tr><th>キャッシュ</th><th>特徴</th></tr></thead><tbody><tr><td>L1</td><td>CPUコアに近く、最も高速なキャッシュ</td></tr><tr><td>L1I</td><td>実行する命令を保持する</td></tr><tr><td>L1D</td><td>演算などに使用するデータを保持する</td></tr><tr><td>L2</td><td>L1より大容量だが、一般的に低速</td></tr><tr><td>L3など</td><td>複数のコアで共有される場合がある大容量キャッシュ</td></tr></tbody></table>
+<p>L1の容量が小さいのは、単なるコストの問題だけではありません。大容量化すると、目的のデータを特定して読み出すための回路や配線も複雑になり、高速性を維持しにくくなります。</p>
+<h3>5.3 SRAMとDRAMの違い</h3>
+<p>CPUキャッシュとメインメモリでは、一般的に異なる記憶回路が使用されています。</p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<p><strong>SRAM</strong></p>
+<small class="muted">Static RAM</small>
+<svg viewBox="0 0 140 95" width="100%" role="img" style="max-width:100%;height:auto">
+        <rect x="30" y="10" width="80" height="30" rx="5" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+        <rect x="30" y="55" width="80" height="30" rx="5" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+        <text x="70" y="29" font-size="11" text-anchor="middle" fill="currentColor">回路 A</text>
+        <text x="70" y="74" font-size="11" text-anchor="middle" fill="currentColor">回路 B</text>
+        <path d="M30 25 H12 V70 H30 M110 70 H128 V25 H110" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      </svg>
+<span>回路の状態によってビットを保持する。</span>
+<small class="muted">主な用途：CPUキャッシュ</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<p><strong>DRAM</strong></p>
+<small class="muted">Dynamic RAM</small>
+<svg viewBox="0 0 140 95" width="100%" role="img" style="max-width:100%;height:auto">
+        <path d="M15 15 H70 V29 M58 29 V53 M70 29 V53 M48 41 H58 M70 53 V66 M51 66 H89 M51 74 H89 M70 74 V90" fill="none" stroke="#0d9488" stroke-width="2"/>
+        <text x="106" y="40" font-size="9" fill="currentColor" text-anchor="middle">トランジスタ</text>
+        <text x="108" y="72" font-size="9" fill="currentColor" text-anchor="middle">コンデンサ</text>
+      </svg>
+<span>コンデンサの電荷によってビットを保持する。</span>
+<small class="muted">主な用途：メインメモリ</small>
+</div>
+</div>
+</div>
+<small class="muted">記憶原理を簡略化した概念図であり、正確な回路図ではありません。</small>
+<table><thead><tr><th>比較項目</th><th>SRAM</th><th>DRAM</th></tr></thead><tbody><tr><td>速度</td><td>高速</td><td>比較的低速</td></tr><tr><td>記憶密度</td><td>低い</td><td>高い</td></tr><tr><td>単位容量あたりの価格</td><td>高い</td><td>低い</td></tr><tr><td>リフレッシュ処理</td><td>不要</td><td>必要</td></tr><tr><td>揮発性</td><td>あり</td><td>あり</td></tr><tr><td>主な用途</td><td>CPUキャッシュ</td><td>RAM</td></tr></tbody></table>
+<p>DRAMでは、コンデンサに蓄えた電荷が時間とともに失われるため、定期的にデータを維持するリフレッシュ処理が必要です。</p>
+<p>SRAMは電源が供給されている間、回路の状態を維持できるため、DRAMのような定期的なリフレッシュは必要ありません。</p>
+<p>この構造上の違いが、速度や容量、製造コストの違いにつながります。</p></section>
+<section id="section-06"><h2>6. CPUキャッシュの動作原理</h2><h3>6.1 キャッシュヒットとキャッシュミス</h3>
+<p>CPUがメモリ上のデータを必要とした場合、概念的には近いキャッシュ階層から目的のデータを探します。</p>
+<div>
+<svg viewBox="0 0 340 330" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="20" y="5" width="170" height="32" rx="5" fill="#2563eb"/>
+    <text x="105" y="25" font-size="11" fill="white" text-anchor="middle">CPUがデータを要求</text>
+    <path d="M105 37 V53" stroke="currentColor" stroke-opacity=".5"/>
+    
+      <rect x="20" y="53" width="170" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="105" y="73" font-size="11" fill="currentColor" text-anchor="middle">L1キャッシュ</text>
+      <path stroke="#16a34a" stroke-width="1.5"/>
+      <text x="210" y="63" font-size="9" fill="#16a34a" text-anchor="middle">Hit</text>
+      <rect x="230" y="54" width="100" height="30" rx="4" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+      <text x="280" y="73" font-size="10" text-anchor="middle" fill="currentColor">データ取得</text>
+      <path stroke="#d97706" stroke-width="1.5"/>
+      <text x="113" y="102" font-size="9" fill="#d97706">Miss</text>
+    
+      <rect x="20" y="117" width="170" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="105" y="137" font-size="11" fill="currentColor" text-anchor="middle">L2キャッシュ</text>
+      <path stroke="#16a34a" stroke-width="1.5"/>
+      <text x="210" y="127" font-size="9" fill="#16a34a" text-anchor="middle">Hit</text>
+      <rect x="230" y="118" width="100" height="30" rx="4" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+      <text x="280" y="137" font-size="10" text-anchor="middle" fill="currentColor">データ取得</text>
+      <path stroke="#d97706" stroke-width="1.5"/>
+      <text x="113" y="166" font-size="9" fill="#d97706">Miss</text>
+    
+      <rect x="20" y="181" width="170" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="105" y="201" font-size="11" fill="currentColor" text-anchor="middle">L3キャッシュ等</text>
+      <path stroke="#16a34a" stroke-width="1.5"/>
+      <text x="210" y="191" font-size="9" fill="#16a34a" text-anchor="middle">Hit</text>
+      <rect x="230" y="182" width="100" height="30" rx="4" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+      <text x="280" y="201" font-size="10" text-anchor="middle" fill="currentColor">データ取得</text>
+      <path stroke="#d97706" stroke-width="1.5"/>
+      <text x="113" y="230" font-size="9" fill="#d97706">Miss</text>
+    
+    <rect x="20" y="245" width="170" height="32" rx="5" fill="#64748b" fill-opacity=".15" stroke="#64748b"/>
+    <text x="105" y="265" font-size="11" fill="currentColor" text-anchor="middle">メインメモリ</text>
+    <path d="M105 277 V291" stroke="currentColor" stroke-opacity=".5"/>
+    <rect x="20" y="291" width="310" height="33" rx="5" fill="#0d9488" fill-opacity=".1" stroke="#0d9488"/>
+    <text x="175" y="311" font-size="11" fill="currentColor" text-anchor="middle">データ取得・キャッシュへの格納</text>
+  </svg>
+<small class="muted">キャッシュ検索の概念モデル。実際には並行検索やプリフェッチなども行われます。</small>
+</div>
+<p>目的のデータがキャッシュ内に存在することを<strong>キャッシュヒット（Cache Hit）</strong>と呼びます。</p>
+<p>反対に、目的のデータが存在しないことを<strong>キャッシュミス（Cache Miss）</strong>と呼びます。</p>
+<p>キャッシュミスが発生すると、より下位のキャッシュやメインメモリからデータを取得する必要があります。</p>
+<h3>6.2 キャッシュヒット率と処理速度</h3>
+<p>キャッシュの性能を評価する重要な指標が、キャッシュヒット率です。</p>
+<p class="formula"><code>ヒット率=\frac{ヒット回数}{全アクセス回数}</code></p>
+<p>例えば、100回のアクセスのうち90回がキャッシュヒットした場合、ヒット率は90%です。</p>
+<p>キャッシュアクセスに1ns、ミス時の追加コストに100nsかかると仮定すると、平均メモリアクセス時間は次のようになります。</p>
+<p class="formula"><code>AMAT=1+(1-0.9)\times100</code></p>
+<p class="formula"><code>=11\text{ ns}</code></p>
+<p>AMATとは、Average Memory Access Time（平均メモリアクセス時間）の略です。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>キャッシュヒット率シミュレーター</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>キャッシュヒット率</span>
+<strong>95%</strong>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>キャッシュミス時の追加コスト</span>
+<p><strong>100ns</strong></p>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted"><span>●</span> ヒット</small>
+<small class="muted"><span>●</span> ミス</small>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div></div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">平均アクセス時間</small>
+<strong>6.00 ns</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">全アクセスがミスする場合との比較</small>
+<strong>16.8倍</strong>
+</div>
+</div>
+<small class="muted">1階層のキャッシュを仮定した理論モデルです。プログラム全体の高速化倍率ではありません。</small>
+</div>
+<p>ヒット率を90%、95%、99%に変更して、平均アクセス時間がどの程度変化するか確認してください。</p>
+<p>わずかなヒット率の違いでも、メモリアクセス性能に大きな影響を与えることが分かります。</p>
+<h3>6.3 キャッシュライン</h3>
+<p>CPUキャッシュは、必要なデータを常に1バイトずつ取得しているわけではありません。</p>
+<p>一般的には、<strong>キャッシュライン（Cache Line）</strong>という一定のサイズのブロック単位でデータを管理します。</p>
+<p>キャッシュラインのサイズはCPUによって異なり、64バイトや128バイトなどが使用されます。</p>
+<p>例えば、キャッシュラインが64バイトの場合を考えます。</p>
+<div>
+<small class="muted">メインメモリ上の連続したデータ</small>
+<svg viewBox="0 0 340 185" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="4" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="13.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="25" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="34.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="46" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="55.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">2</text>
+    
+      <rect x="67" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".95" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="76.5" y="48" font-size="9" text-anchor="middle" fill="white">3</text>
+    
+      <rect x="88" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="97.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">4</text>
+    
+      <rect x="109" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="118.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">5</text>
+    
+      <rect x="130" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="139.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">6</text>
+    
+      <rect x="151" y="26" width="19" height="36" rx="2" fill="#2563eb" fill-opacity=".13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="160.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">7</text>
+    
+      <rect x="172" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="181.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">8</text>
+    
+      <rect x="193" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="202.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">9</text>
+    
+      <rect x="214" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="223.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">10</text>
+    
+      <rect x="235" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="244.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">11</text>
+    
+      <rect x="256" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="265.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">12</text>
+    
+      <rect x="277" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="286.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">13</text>
+    
+      <rect x="298" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="307.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">14</text>
+    
+      <rect x="319" y="26" width="19" height="36" rx="2" fill="#64748b" fill-opacity=".13" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="328.5" y="48" font-size="9" text-anchor="middle" fill="currentColor">15</text>
+    
+    <text x="77" y="12" font-size="10" fill="#2563eb" text-anchor="middle">要求したデータ</text>
+    <path d="M77 15 V24" stroke="#2563eb"/>
+    <path d="M4 69 V77 H170 V69 M87 77 V111" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="95" y="97" font-size="10" fill="#2563eb">まとめて取得</text>
+    <rect x="4" y="114" width="332" height="65" rx="6" fill="#2563eb" fill-opacity=".05" stroke="#2563eb"/>
+    <text x="170" y="128" font-size="10" fill="currentColor" text-anchor="middle">CPUキャッシュ：1キャッシュライン</text>
+    
+      <rect x="12" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="30" y="156" font-size="11" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="52" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="70" y="156" font-size="11" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="92" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="110" y="156" font-size="11" text-anchor="middle" fill="currentColor">2</text>
+    
+      <rect x="132" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".95" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="150" y="156" font-size="11" text-anchor="middle" fill="white">3</text>
+    
+      <rect x="172" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="190" y="156" font-size="11" text-anchor="middle" fill="currentColor">4</text>
+    
+      <rect x="212" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="230" y="156" font-size="11" text-anchor="middle" fill="currentColor">5</text>
+    
+      <rect x="252" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="270" y="156" font-size="11" text-anchor="middle" fill="currentColor">6</text>
+    
+      <rect x="292" y="137" width="36" height="31" rx="3" fill="#2563eb" fill-opacity=".15" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="310" y="156" font-size="11" text-anchor="middle" fill="currentColor">7</text>
+    
+  </svg>
+<small class="muted">1要素8バイト、キャッシュライン64バイトと仮定した場合、8要素分のデータが1ラインに収まる。</small>
+</div>
+<p>配列の3番目の要素を取得した場合でも、その周辺のデータがまとめてキャッシュに格納されることがあります。</p>
+<p>次に4番目や5番目の要素を取得するときには、すでにキャッシュに存在するため、高速にアクセスできる可能性があります。</p>
+<h3>6.4 キャッシュは目的のデータをどう探すのか</h3>
+<p>キャッシュには、データだけでなく、どのメモリアドレスに対応するデータなのかを識別する情報も格納されています。</p>
+<p>代表的な構成は以下のとおりです。</p>
+<div>
+<small class="muted">メモリアドレスの分解（概念図）</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>Tag</span>
+</div>
+<div>
+<span>Index</span>
+</div>
+<div>
+<span>Offset</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Tag</strong></p>
+<small class="muted">目的のデータか識別</small>
+</div>
+<div>
+<p><strong>Index</strong></p>
+<small class="muted">検索する場所を特定</small>
+</div>
+<div>
+<p><strong>Offset</strong></p>
+<small class="muted">ライン内の位置を特定</small>
+</div>
+</div>
+</div>
+<p>CPUは、この情報を使って目的のデータがキャッシュに存在するかを判定します。</p>
+<p>キャッシュの空き容量が不足した場合には、既存のデータを追い出して、新しいデータを格納する必要があります。</p>
+<p>この処理を<strong>キャッシュ置換（Cache Replacement）</strong>と呼びます。</p>
+<p>代表的な置換方式としてLRU（Least Recently Used）があります。最近使用されていないデータを優先的に置き換える考え方です。</p>
+<p>ただし、実際のCPUでは厳密なLRUではなく、近似方式などが採用されることもあります。</p>
+<div class="group" style="padding:1rem"><h3>キャッシュヒット率シミュレーター（操作版）</h3><div data-simulation="amat"></div></div></section>
+<section id="section-07"><h2>7. 局所性（Locality）</h2><p>キャッシュが有効に機能する理由は、多くのプログラムに<strong>参照の局所性（Locality of Reference）</strong>という性質があるためです。</p>
+<p>局所性には、主に2種類あります。</p>
+<h3>7.1 時間的局所性（Temporal Locality）</h3>
+<p>最近アクセスしたデータや命令は、近い将来にも再びアクセスされる可能性が高いという性質です。</p>
+<pre><code>let sum = 0;
+
+for (let i = 0; i &lt; 1000; i++) {
+  sum += i;
+}
+</code></pre>
+<p>このコードでは、<code>sum</code>や<code>i</code>に繰り返しアクセスしています。また、ループを構成する命令も繰り返し実行されます。</p>
+<p>このような繰り返しのアクセスが時間的局所性です。</p>
+<p>実際には、変数がレジスタに保持されるなど、さらに高速な処理が行われる場合もあります。</p>
+<h3>7.2 空間的局所性（Spatial Locality）</h3>
+<p>あるメモリアドレスにアクセスすると、その近くのアドレスにもアクセスする可能性が高いという性質です。</p>
+<pre><code>const numbers = new Int32Array([10, 20, 30, 40, 50]);
+
+let sum = 0;
+
+for (let i = 0; i &lt; numbers.length; i++) {
+  sum += numbers[i];
+}
+</code></pre>
+<p>このコードでは、連続して配置された配列の要素に順番にアクセスしています。</p>
+<p>キャッシュライン単位で周辺データが取得されるため、効率よくキャッシュを利用できます。</p>
+<div>
+<p><strong>時間的局所性</strong></p>
+<svg viewBox="0 0 340 93" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="4" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="25.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="52" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="73.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="100" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="121.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">2</text>
+    
+      <rect x="148" y="8" width="43" height="33" rx="4" fill="#2563eb" fill-opacity=".95"/>
+      <text x="169.5" y="29" font-size="12" text-anchor="middle" fill="white">3</text>
+    
+      <rect x="196" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="217.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">4</text>
+    
+      <rect x="244" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="265.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">5</text>
+    
+      <rect x="292" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="313.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">6</text>
+    
+    
+      <path fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      <circle cx="70" cy="69" r="4" fill="#2563eb"/>
+    
+      <path fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      <circle cx="170" cy="69" r="4" fill="#2563eb"/>
+    
+      <path fill="none" stroke="#2563eb" stroke-width="1.5"/>
+      <circle cx="270" cy="69" r="4" fill="#2563eb"/>
+    
+    <text x="170" y="89" font-size="10" text-anchor="middle" fill="currentColor">同じデータを繰り返し参照</text>
+  </svg>
+<hr>
+<p><strong>空間的局所性</strong></p>
+<svg viewBox="0 0 340 93" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="4" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="25.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="52" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="73.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="100" y="8" width="43" height="33" rx="4" fill="#0d9488" fill-opacity=".8"/>
+      <text x="121.5" y="29" font-size="12" text-anchor="middle" fill="white">2</text>
+    
+      <rect x="148" y="8" width="43" height="33" rx="4" fill="#0d9488" fill-opacity=".8"/>
+      <text x="169.5" y="29" font-size="12" text-anchor="middle" fill="white">3</text>
+    
+      <rect x="196" y="8" width="43" height="33" rx="4" fill="#0d9488" fill-opacity=".8"/>
+      <text x="217.5" y="29" font-size="12" text-anchor="middle" fill="white">4</text>
+    
+      <rect x="244" y="8" width="43" height="33" rx="4" fill="#0d9488" fill-opacity=".8"/>
+      <text x="265.5" y="29" font-size="12" text-anchor="middle" fill="white">5</text>
+    
+      <rect x="292" y="8" width="43" height="33" rx="4" fill="#64748b" fill-opacity=".12"/>
+      <text x="313.5" y="29" font-size="12" text-anchor="middle" fill="currentColor">6</text>
+    
+    <path d="M122 48 V63 H266 V48 M266 63 l-6 -5 m6 5 l-6 5" stroke="#0d9488" stroke-width="1.5" fill="none"/>
+    <text x="170" y="89" font-size="10" text-anchor="middle" fill="currentColor">隣接するデータを順番に参照</text>
+  </svg>
+</div>
+<table><thead><tr><th>局所性</th><th>着目するもの</th><th>代表例</th></tr></thead><tbody><tr><td>時間的局所性</td><td>同じデータへの再アクセス</td><td>ループ内の変数</td></tr><tr><td>空間的局所性</td><td>近接するデータへのアクセス</td><td>配列の順次走査</td></tr></tbody></table>
+<h3>7.3 キャッシュ動作を体験する</h3>
+<p>以下は、4要素を1キャッシュラインとして、2ライン分のデータを保持できる簡略化したキャッシュです。</p>
+<p>メモリ上のデータを選択して、キャッシュヒットとキャッシュミスの違いを確認してください。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>キャッシュ動作シミュレーター</strong></p>
+</div>
+<small class="muted">メインメモリ：アクセスする要素を選択</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<span>0</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>1</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>2</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>3</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>4</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>5</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>6</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>7</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>8</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>9</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>10</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>11</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>12</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>13</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>14</span>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>15</span>
+</div>
+</div>
+</div>
+<div>
+</div>
+<small class="muted">CPUキャッシュ：最大2ライン</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">Line 1</small>
+<div>
+<span>—</span>
+</div>
+<div>
+<span>—</span>
+</div>
+<div>
+<span>—</span>
+</div>
+<div>
+<span>—</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">Line 2</small>
+<div>
+<span>—</span>
+</div>
+<div>
+<span>—</span>
+</div>
+<div>
+<span>—</span>
+</div>
+<div>
+<span>—</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">直近のアクセス結果</small>
+<strong>未アクセス</strong>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">ヒット</small>
+<strong>0</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">ミス</small>
+<strong>0</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">ヒット率</small>
+<strong>0%</strong>
+</div>
+</div>
+<small class="muted">0 → 1 → 2 → 3の順にアクセスする場合と、0 → 4 → 8 → 0の順にアクセスする場合を比較してください。LRUを用いた簡略モデルです。</small>
+</div>
+<p>同じ回数のメモリアクセスでも、アクセスする順序によってキャッシュヒット率が変化します。</p>
+<p>これは、プログラムの実行速度が単純な命令数だけでは決まらない理由の一つです。</p>
+<div class="group" style="padding:1rem"><h3>キャッシュ動作シミュレーター（操作版）</h3><div data-simulation="cache"></div></div></section>
+<section id="section-08"><h2>8. Mac・JavaScriptで動作を検証する</h2><h3>8.1 配列へのアクセス順序を比較する</h3>
+<p>2次元のデータを扱う場合を考えます。</p>
+<p>画像処理、地図データ、行列計算、統計データの集計などでは、データをどの順序で処理するかが性能に影響することがあります。</p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<p><strong>行方向のアクセス</strong></p>
+<svg viewBox="0 0 160 160" width="100%" role="img" style="max-width:100%;height:auto">
+        
+          <rect x="8" y="8" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.12" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="24" y="28" font-size="12" text-anchor="middle" fill="currentColor">1</text>
+        
+          <rect x="44" y="8" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.155" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="60" y="28" font-size="12" text-anchor="middle" fill="currentColor">2</text>
+        
+          <rect x="80" y="8" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.19" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="96" y="28" font-size="12" text-anchor="middle" fill="currentColor">3</text>
+        
+          <rect x="116" y="8" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.225" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="132" y="28" font-size="12" text-anchor="middle" fill="currentColor">4</text>
+        
+          <rect x="8" y="44" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.26" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="24" y="64" font-size="12" text-anchor="middle" fill="currentColor">5</text>
+        
+          <rect x="44" y="44" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.29500000000000004" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="60" y="64" font-size="12" text-anchor="middle" fill="currentColor">6</text>
+        
+          <rect x="80" y="44" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.33" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="96" y="64" font-size="12" text-anchor="middle" fill="currentColor">7</text>
+        
+          <rect x="116" y="44" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.365" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="132" y="64" font-size="12" text-anchor="middle" fill="currentColor">8</text>
+        
+          <rect x="8" y="80" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.4" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="24" y="100" font-size="12" text-anchor="middle" fill="currentColor">9</text>
+        
+          <rect x="44" y="80" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.43500000000000005" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="60" y="100" font-size="12" text-anchor="middle" fill="currentColor">10</text>
+        
+          <rect x="80" y="80" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.47000000000000003" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="96" y="100" font-size="12" text-anchor="middle" fill="currentColor">11</text>
+        
+          <rect x="116" y="80" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.505" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="132" y="100" font-size="12" text-anchor="middle" fill="currentColor">12</text>
+        
+          <rect x="8" y="116" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.54" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="24" y="136" font-size="12" text-anchor="middle" fill="currentColor">13</text>
+        
+          <rect x="44" y="116" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.5750000000000001" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="60" y="136" font-size="12" text-anchor="middle" fill="currentColor">14</text>
+        
+          <rect x="80" y="116" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.6100000000000001" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="96" y="136" font-size="12" text-anchor="middle" fill="currentColor">15</text>
+        
+          <rect x="116" y="116" width="32" height="32" rx="3" fill="#2563eb" fill-opacity="0.645" stroke="#2563eb" stroke-opacity=".4"/>
+          <text x="132" y="136" font-size="12" text-anchor="middle" fill="currentColor">16</text>
+        
+      </svg>
+<small class="muted">メモリ上の連続した要素を順に処理する。</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<p><strong>列方向のアクセス</strong></p>
+<svg viewBox="0 0 160 160" width="100%" role="img" style="max-width:100%;height:auto">
+        
+          <rect x="8" y="8" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.12" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="24" y="28" font-size="12" text-anchor="middle" fill="currentColor">1</text>
+        
+          <rect x="44" y="8" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.26" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="60" y="28" font-size="12" text-anchor="middle" fill="currentColor">5</text>
+        
+          <rect x="80" y="8" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.4" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="96" y="28" font-size="12" text-anchor="middle" fill="currentColor">9</text>
+        
+          <rect x="116" y="8" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.54" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="132" y="28" font-size="12" text-anchor="middle" fill="currentColor">13</text>
+        
+          <rect x="8" y="44" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.155" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="24" y="64" font-size="12" text-anchor="middle" fill="currentColor">2</text>
+        
+          <rect x="44" y="44" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.29500000000000004" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="60" y="64" font-size="12" text-anchor="middle" fill="currentColor">6</text>
+        
+          <rect x="80" y="44" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.43500000000000005" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="96" y="64" font-size="12" text-anchor="middle" fill="currentColor">10</text>
+        
+          <rect x="116" y="44" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.5750000000000001" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="132" y="64" font-size="12" text-anchor="middle" fill="currentColor">14</text>
+        
+          <rect x="8" y="80" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.19" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="24" y="100" font-size="12" text-anchor="middle" fill="currentColor">3</text>
+        
+          <rect x="44" y="80" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.33" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="60" y="100" font-size="12" text-anchor="middle" fill="currentColor">7</text>
+        
+          <rect x="80" y="80" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.47000000000000003" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="96" y="100" font-size="12" text-anchor="middle" fill="currentColor">11</text>
+        
+          <rect x="116" y="80" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.6100000000000001" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="132" y="100" font-size="12" text-anchor="middle" fill="currentColor">15</text>
+        
+          <rect x="8" y="116" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.225" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="24" y="136" font-size="12" text-anchor="middle" fill="currentColor">4</text>
+        
+          <rect x="44" y="116" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.365" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="60" y="136" font-size="12" text-anchor="middle" fill="currentColor">8</text>
+        
+          <rect x="80" y="116" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.505" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="96" y="136" font-size="12" text-anchor="middle" fill="currentColor">12</text>
+        
+          <rect x="116" y="116" width="32" height="32" rx="3" fill="#d97706" fill-opacity="0.645" stroke="#d97706" stroke-opacity=".4"/>
+          <text x="132" y="136" font-size="12" text-anchor="middle" fill="currentColor">16</text>
+        
+      </svg>
+<small class="muted">一定の間隔を飛ばしながら処理する。</small>
+</div>
+</div>
+</div>
+<p>同じデータを同じ回数だけ処理しても、メモリ上の配置によっては行方向のアクセスの方が高速になります。</p>
+<p>以下のコードを<code>memory-benchmark.mjs</code>として保存してください。</p>
+<pre><code>import { performance } from &quot;node:perf_hooks&quot;;
+
+const N = 4096;
+
+// 4096 × 4096 × 4バイト = 64MiB
+const data = new Int32Array(N * N);
+data.fill(1);
+
+// 行方向：連続アクセス
+function rowMajor() {
+  let sum = 0;
+
+  for (let row = 0; row &lt; N; row++) {
+    for (let col = 0; col &lt; N; col++) {
+      sum += data[row * N + col];
+    }
+  }
+
+  return sum;
+}
+
+// 列方向：飛び飛びのアクセス
+function columnMajor() {
+  let sum = 0;
+
+  for (let col = 0; col &lt; N; col++) {
+    for (let row = 0; row &lt; N; row++) {
+      sum += data[row * N + col];
+    }
+  }
+
+  return sum;
+}
+
+function benchmark(name, fn) {
+  const start = performance.now();
+  const result = fn();
+  const elapsed = performance.now() - start;
+
+  console.log(
+    `${name}: ${elapsed.toFixed(2)}ms`,
+    `sum=${result}`
+  );
+}
+
+// ウォームアップ
+rowMajor();
+columnMajor();
+
+// 計測
+for (let i = 0; i &lt; 3; i++) {
+  benchmark(&quot;行方向&quot;, rowMajor);
+  benchmark(&quot;列方向&quot;, columnMajor);
+}</code></pre>
+<p>Macのターミナルで実行します。</p>
+<pre><code>node memory-benchmark.mjs
+</code></pre>
+<p>両方とも同じ加算処理を行い、合計値は16,777,216になります。</p>
+<p>しかし、実行時間には差が生じる可能性があります。</p>
+<h3>8.2 なぜTypedArrayを使用するのか</h3>
+<p>今回のコードでは、通常のJavaScript配列ではなく、<code>Int32Array</code>を使用しています。</p>
+<pre><code>const array = [1, 2, 3, 4];
+
+const typedArray = new Int32Array([1, 2, 3, 4]);
+</code></pre>
+<table><thead><tr><th>比較項目</th><th>Array</th><th>Int32Array</th></tr></thead><tbody><tr><td>格納できる値</td><td>さまざまな型</td><td>32ビット符号付き整数</td></tr><tr><td>要素のサイズ</td><td>実装や値によって異なる</td><td>4バイト</td></tr><tr><td>データ領域</td><td>エンジンの内部表現に依存</td><td>連続したバッファ領域</td></tr><tr><td>サイズ変更</td><td>可能</td><td>通常は固定長</td></tr><tr><td>主な用途</td><td>汎用データ処理</td><td>数値・バイナリ処理</td></tr></tbody></table>
+<p>通常のJavaScript配列は、内部的なデータ配置がJavaScriptエンジンの実装や配列の状態によって異なります。</p>
+<p>一方、TypedArrayでは、要素が一定のバイト数で連続したバッファに配置されます。</p>
+<p>そのため、メモリアクセスの性質を検証する用途に適しています。</p>
+<p>なお、今回のベンチマークは実行結果を実測したものではありません。JITコンパイル、CPUキャッシュの構成、プリフェッチ、TLB、OSの状態なども結果に影響します。</p>
+<h3>8.3 データ型によるメモリ使用量の違い</h3>
+<p>TypedArrayでは、要素数と要素あたりのバイト数から、データ領域のサイズを計算できます。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>TypedArrayメモリ使用量計算機</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>データ件数</span>
+<p><strong>1,000,000件</strong></p>
+</div>
+<span>データ型</span>
+<hr>
+<small class="muted">必要なデータ領域</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<strong>7.63</strong>
+<span>MiB</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">Uint8</small>
+<span>0.95 MiB</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">Uint16</small>
+<span>1.91 MiB</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">Int32 / Float32</small>
+<span>3.81 MiB</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">Float64</small>
+<span>7.63 MiB</span>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<small class="muted">バッファのデータ領域のみを計算しています。オブジェクト管理などの追加メモリは含みません。</small>
+</div>
+<p>データの性質に応じて適切な型を選択すれば、メモリ使用量を削減できるだけでなく、キャッシュに格納できる要素数も増やせます。</p>
+<p>ただし、必要な数値の範囲や精度を損なわないことが前提です。</p>
+<div class="group" style="padding:1rem"><h3>TypedArrayメモリ使用量計算機（操作版）</h3><div data-simulation="typed-memory"></div></div></section>
+<section id="section-09"><h2>9. メインメモリと仮想メモリ</h2><p>ここまではCPU内部の記憶領域を中心に学習しました。</p>
+<p>次に、メインメモリとストレージの関係を理解しましょう。</p>
+<h3>9.1 仮想メモリ（Virtual Memory）</h3>
+<p>アプリケーションは通常、物理メモリ上の実際のアドレスを直接操作するのではなく、仮想アドレスを使用します。</p>
+<p>OSとCPUのメモリ管理機構が、仮想アドレスを物理アドレスへ変換します。</p>
+<div>
+<svg viewBox="0 0 340 232" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="10" y="5" width="145" height="42" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+    <rect x="185" y="5" width="145" height="42" rx="5" fill="#0d9488" fill-opacity=".1" stroke="#0d9488"/>
+    <text x="82.5" y="22" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">アプリ A</text>
+    <text x="82.5" y="36" font-size="10" fill="currentColor" text-anchor="middle">仮想アドレス</text>
+    <text x="257.5" y="22" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">アプリ B</text>
+    <text x="257.5" y="36" font-size="10" fill="currentColor" text-anchor="middle">仮想アドレス</text>
+    <path d="M82 47 V65 H170 V78 M258 47 V65 H170" fill="none" stroke="currentColor" stroke-opacity=".5"/>
+    <rect x="40" y="78" width="260" height="40" rx="5" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+    <text x="170" y="94" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">MMU・ページテーブル</text>
+    <text x="170" y="108" font-size="10" text-anchor="middle" fill="currentColor">仮想アドレス → 物理アドレス</text>
+    <path d="M170 118 V142" stroke="currentColor" stroke-opacity=".5"/>
+    <rect x="10" y="142" width="320" height="82" rx="5" fill="#64748b" fill-opacity=".04" stroke="#64748b"/>
+    <text x="170" y="158" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">物理メモリ（RAM）</text>
+    
+      <rect x="18" y="172" width="44" height="40" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="40" y="196" font-size="11" fill="white" text-anchor="middle">A</text>
+    
+      <rect x="70" y="172" width="44" height="40" rx="3" fill="#0d9488" fill-opacity=".85"/>
+      <text x="92" y="196" font-size="11" fill="white" text-anchor="middle">B</text>
+    
+      <rect x="122" y="172" width="44" height="40" rx="3" fill="#94a3b8" fill-opacity=".15"/>
+      <text x="144" y="196" font-size="11" fill="currentColor" text-anchor="middle">空き</text>
+    
+      <rect x="174" y="172" width="44" height="40" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="196" y="196" font-size="11" fill="white" text-anchor="middle">A</text>
+    
+      <rect x="226" y="172" width="44" height="40" rx="3" fill="#0d9488" fill-opacity=".85"/>
+      <text x="248" y="196" font-size="11" fill="white" text-anchor="middle">B</text>
+    
+      <rect x="278" y="172" width="44" height="40" rx="3" fill="#94a3b8" fill-opacity=".15"/>
+      <text x="300" y="196" font-size="11" fill="currentColor" text-anchor="middle">空き</text>
+    
+  </svg>
+<small class="muted">プロセスごとに独立した仮想アドレス空間を提供する概念モデル。</small>
+</div>
+<p>仮想メモリには、プロセス間のメモリ保護、物理メモリの効率的な管理、アプリケーションへの連続したアドレス空間の提供などのメリットがあります。</p>
+<p>詳細は、次週のOS・Linux編で学習します。</p>
+<h3>9.2 スワップ（Swap）</h3>
+<p>物理メモリに余裕がなくなると、OSはメモリ圧縮や、使用頻度の低いメモリページをストレージへ退避する処理などを行います。</p>
+<p>ストレージを利用してメモリの内容を退避する仕組みを、一般的にスワップと呼びます。</p>
+<div>
+<svg viewBox="0 0 340 152" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="10" y="5" width="320" height="55" rx="5" fill="#2563eb" fill-opacity=".07" stroke="#2563eb"/>
+    <text x="170" y="19" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">RAM</text>
+    
+      <rect x="18" y="27" width="44" height="24" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="40" y="43" font-size="11" fill="white" text-anchor="middle">A</text>
+    
+      <rect x="70" y="27" width="44" height="24" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="92" y="43" font-size="11" fill="white" text-anchor="middle">B</text>
+    
+      <rect x="122" y="27" width="44" height="24" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="144" y="43" font-size="11" fill="white" text-anchor="middle">C</text>
+    
+      <rect x="174" y="27" width="44" height="24" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="196" y="43" font-size="11" fill="white" text-anchor="middle">D</text>
+    
+      <rect x="226" y="27" width="44" height="24" rx="3" fill="#2563eb" fill-opacity=".85"/>
+      <text x="248" y="43" font-size="11" fill="white" text-anchor="middle">E</text>
+    
+      <rect x="278" y="27" width="44" height="24" rx="3" fill="#d97706" fill-opacity=".85"/>
+      <text x="300" y="43" font-size="11" fill="white" text-anchor="middle">F</text>
+    
+    <path d="M300 60 V84 H220 V99" fill="none" stroke="#d97706" stroke-width="2"/>
+    <path d="M216 95 L220 99 L224 95" fill="none" stroke="#d97706" stroke-width="2"/>
+    <text x="169" y="78" font-size="10" fill="#d97706" text-anchor="middle">使用頻度の低いページを退避</text>
+    <rect x="10" y="100" width="320" height="47" rx="5" fill="#64748b" fill-opacity=".1" stroke="#64748b"/>
+    <text x="100" y="128" font-size="11" fill="currentColor" text-anchor="middle">SSD：スワップ領域</text>
+    <rect x="198" y="110" width="44" height="27" rx="3" fill="#d97706"/>
+    <text x="220" y="128" font-size="11" fill="white" text-anchor="middle">F</text>
+  </svg>
+<small class="muted">退避したページが再び必要になると、ストレージから読み戻す処理が発生する。</small>
+</div>
+<p>SSDはRAMよりもアクセス遅延が大きいため、頻繁にスワップへの読み書きが発生すると、システムの応答性能が低下する可能性があります。</p>
+<h3>9.3 Macのユニファイドメモリ</h3>
+<p>Apple Silicon搭載Macでは、CPUやGPUなどが共通の物理メモリプールを利用できるユニファイドメモリアーキテクチャが採用されています。</p>
+<div>
+<svg viewBox="0 0 340 260" width="100%" role="img" style="max-width:100%;height:auto">
+    <text x="170" y="14" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">独立したGPUメモリを持つ構成</text>
+    
+      <rect x="12" y="25" width="140" height="30" rx="4" fill="#2563eb"/>
+      <text x="82" y="44" font-size="11" fill="white" text-anchor="middle">CPU</text>
+      <path stroke="currentColor" stroke-opacity=".5"/>
+      <rect x="12" y="69" width="140" height="30" rx="4" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
+      <text x="82" y="88" font-size="11" fill="currentColor" text-anchor="middle">RAM</text>
+    
+      <rect x="188" y="25" width="140" height="30" rx="4" fill="#0d9488"/>
+      <text x="258" y="44" font-size="11" fill="white" text-anchor="middle">GPU</text>
+      <path stroke="currentColor" stroke-opacity=".5"/>
+      <rect x="188" y="69" width="140" height="30" rx="4" fill="#0d9488" fill-opacity=".13" stroke="#0d9488"/>
+      <text x="258" y="88" font-size="11" fill="currentColor" text-anchor="middle">VRAM</text>
+    
+    <path d="M152 84 H188 M158 80 L152 84 L158 88 M182 80 L188 84 L182 88" fill="none" stroke="#d97706"/>
+    <text x="170" y="115" font-size="10" text-anchor="middle" fill="#d97706">データ転送・コピーが必要な場合がある</text>
+    <path d="M10 130 H330" stroke="currentColor" stroke-opacity=".15"/>
+    <text x="170" y="148" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">ユニファイドメモリ構成</text>
+    
+      <rect x="12" y="159" width="96" height="32" rx="4" fill="#2563eb"/>
+      <text x="60" y="179" font-size="10" fill="white" text-anchor="middle">CPU</text>
+      <path stroke="currentColor" stroke-opacity=".5"/>
+    
+      <rect x="122" y="159" width="96" height="32" rx="4" fill="#0d9488"/>
+      <text x="170" y="179" font-size="10" fill="white" text-anchor="middle">GPU</text>
+      <path stroke="currentColor" stroke-opacity=".5"/>
+    
+      <rect x="232" y="159" width="96" height="32" rx="4" fill="#64748b"/>
+      <text x="280" y="179" font-size="10" fill="white" text-anchor="middle">Neural Engine等</text>
+      <path stroke="currentColor" stroke-opacity=".5"/>
+    
+    <rect x="12" y="210" width="316" height="42" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+    <text x="170" y="235" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">共有メモリプール</text>
+  </svg>
+</div>
+<p>この構成によって、CPUとGPUの間でデータを受け渡す際に、不要なコピーを削減できる場合があります。</p>
+<p>ただし、ユニファイドメモリを採用していても、CPUキャッシュとRAMの速度差がなくなるわけではありません。また、CPUやGPUが同じメモリ容量を消費するため、利用可能な容量には注意が必要です。</p></section>
+<section id="section-10"><h2>10. Macでメモリの状態を調査する</h2><p>普段使用しているMacで、実際のハードウェアやメモリの状態を確認してみましょう。</p>
+<h3>10.1 CPUとメモリの情報</h3>
+<pre><code>system_profiler SPHardwareDataType
+</code></pre>
+<p>Macのチップ、CPUコア数、搭載メモリなどを確認できます。</p>
+<p>搭載メモリ容量をバイト単位で取得する場合は、以下のコマンドを使用します。</p>
+<pre><code>sysctl -n hw.memsize
+</code></pre>
+<p>GiB単位で表示する場合は、以下のように変換できます。</p>
+<pre><code>sysctl -n hw.memsize | awk '{print $1/1024/1024/1024 &quot; GiB&quot;}'
+</code></pre>
+<h3>10.2 CPUキャッシュの情報</h3>
+<pre><code>sysctl -a 2&gt;/dev/null | grep -E 'cachelinesize|l1icachesize|l1dcachesize|l2cachesize|l3cachesize'
+</code></pre>
+<p>キャッシュラインのサイズや、各キャッシュ階層の容量に関する情報を確認できます。</p>
+<p>Apple Siliconでは、性能コアと効率コアでキャッシュ構成が異なる場合があります。表示される項目もMacのモデルやmacOSのバージョンによって異なります。</p>
+<h3>10.3 メモリの利用状況</h3>
+<pre><code>vm_stat
+</code></pre>
+<p>仮想メモリの統計情報を確認するコマンドです。</p>
+<table><thead><tr><th>出力項目</th><th>意味</th></tr></thead><tbody><tr><td>Pages free</td><td>未使用のメモリページ</td></tr><tr><td>Pages active</td><td>活発に使用されているページ</td></tr><tr><td>Pages inactive</td><td>最近あまり使用されていないページ</td></tr><tr><td>Pages wired down</td><td>通常ページアウトできないページ</td></tr><tr><td>Pageins</td><td>ページの読み込みに関する累積回数</td></tr><tr><td>Pageouts</td><td>ページの書き出しに関する累積回数</td></tr><tr><td>Swapins / Swapouts</td><td>スワップの読み込み・書き出しに関する統計</td></tr></tbody></table>
+<p>ページ数をバイト数に変換する場合は、出力の冒頭に表示されるページサイズを使用します。</p>
+<p>スワップの利用状況は、以下でも確認できます。</p>
+<pre><code>sysctl vm.swapusage
+</code></pre>
+<p>メモリプレッシャーの確認には、以下のコマンドが利用できます。</p>
+<pre><code>memory_pressure
+</code></pre>
+<h3>10.4 アクティビティモニタの見方</h3>
+<p>Macのアクティビティモニタを起動し、「メモリ」タブを開いてください。</p>
+<table><thead><tr><th>項目</th><th>確認する内容</th></tr></thead><tbody><tr><td>物理メモリ</td><td>搭載されているメモリ容量</td></tr><tr><td>使用済みメモリ</td><td>現在使用されているメモリ</td></tr><tr><td>キャッシュされたファイル</td><td>再利用可能なキャッシュ領域</td></tr><tr><td>圧縮</td><td>圧縮して保持しているメモリ</td></tr><tr><td>スワップ使用領域</td><td>ストレージに退避された領域</td></tr><tr><td>メモリプレッシャー</td><td>メモリが効率的に利用できているかを示す指標</td></tr></tbody></table>
+<p>重要なのは、<strong>空きメモリが少ないことだけで、メモリ不足とは判断できない</strong>という点です。</p>
+<p>OSは、使用していないメモリをファイルキャッシュなどに活用します。必要に応じて再利用できるため、単純な使用率よりもメモリプレッシャーやスワップの増加傾向を見ることが重要です。</p></section>
+<section id="section-11"><h2>11. 実務での活用方法</h2><h3>11.1 CPUキャッシュとメモ化を区別する</h3>
+<p>第1章の理解度チェックでは、この2つの概念に混同が見られました。</p>
+<p>改めて違いを整理しましょう。</p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<p><strong>CPUキャッシュ</strong></p>
+<small class="muted">ハードウェアレベル</small>
+<div>
+<p>命令・データ</p>
+</div>
+<div></div>
+<div>
+<p>高速に取得</p>
+</div>
+<small class="muted">演算命令そのものは再び実行される場合がある。</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<p><strong>メモ化</strong></p>
+<small class="muted">ソフトウェアレベル</small>
+<div>
+<p>計算結果</p>
+</div>
+<div></div>
+<div>
+<p>結果を再利用</p>
+</div>
+<small class="muted">同じ計算の再実行を回避できる。</small>
+</div>
+</div>
+</div>
+<p>例えば、Reactの<code>useMemo</code>はCPUキャッシュを直接操作する機能ではありません。</p>
+<pre><code>const ranking = useMemo(() =&gt; {
+  return calculateRanking(municipalities);
+}, [municipalities]);
+</code></pre>
+<p>依存値が変化していない場合に、以前の計算結果を再利用するための仕組みです。</p>
+<p>一方、CPUキャッシュは、ReactやJavaScriptとは別のハードウェアレベルで動作しています。</p>
+<h3>11.2 Webアプリには複数のキャッシュが存在する</h3>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div>
+<p><strong>CDNキャッシュ</strong></p>
+<small class="muted">オリジンサーバーへのアクセスを削減</small>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div>
+<p><strong>ブラウザのHTTPキャッシュ</strong></p>
+<small class="muted">ネットワーク通信を削減</small>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div>
+<p><strong>アプリケーションキャッシュ</strong></p>
+<small class="muted">API取得・集計・計算の再実行を削減</small>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div>
+<p><strong>OSのページキャッシュ</strong></p>
+<small class="muted">ストレージへのアクセスを削減</small>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div>
+<p><strong>CPUキャッシュ</strong></p>
+<small class="muted">メインメモリへのアクセスを削減</small>
+</div>
+</div>
+<small class="muted">Webアプリケーションに関係する代表的なキャッシュ。単一の直列階層を表すものではありません。</small>
+</div>
+<p>これらのキャッシュは、すべて「高速な場所に情報を保持し、より高コストな処理を削減する」という共通の設計思想を持っています。</p>
+<p>しかし、何を保持し、どの処理を削減するのかは異なります。</p>
+<p>この違いを理解しておくと、障害調査の際に、どのキャッシュを確認すべきか判断しやすくなります。</p>
+<h3>11.3 個人開発への応用：KurashiMap</h3>
+<p>KurashiMapのように、自治体の統計データを集計し、地図やランキングとして表示するサービスでは、データの持ち方が性能に影響します。</p>
+<p>例えば、人口や面積などの数値データを大量に扱う場合を考えます。</p>
+<p>一般的なオブジェクト配列は、以下のように設計できます。</p>
+<pre><code>type Municipality = {
+  code: string;
+  name: string;
+  population: number;
+  area: number;
+};
+
+const municipalities: Municipality[] = [
+  {
+    code: &quot;40220&quot;,
+    name: &quot;宗像市&quot;,
+    population: 97000,
+    area: 119.94,
+  },
+];
+</code></pre>
+<small class="muted">数値はデータ構造を説明するためのサンプルです。</small>
+<p>大量の数値データだけを集計する場合は、用途によって以下のような構造も考えられます。</p>
+<pre><code>const municipalityData = {
+  codes: [&quot;40220&quot;],
+  names: [&quot;宗像市&quot;],
+  populations: new Uint32Array([97000]),
+  areas: new Float64Array([119.94]),
+};
+</code></pre>
+<p>これらの設計は、一般的にAoSとSoAという考え方で説明できます。</p>
+<div>
+<p><strong>AoS：Array of Structures</strong></p>
+<small class="muted">自治体ごとにデータをまとめる</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>コード1</span>
+</div>
+<div>
+<span>名称1</span>
+</div>
+<div>
+<span>人口1</span>
+</div>
+<div>
+<span>面積1</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>コード2</span>
+</div>
+<div>
+<span>名称2</span>
+</div>
+<div>
+<span>人口2</span>
+</div>
+<div>
+<span>面積2</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>コード3</span>
+</div>
+<div>
+<span>名称3</span>
+</div>
+<div>
+<span>人口3</span>
+</div>
+<div>
+<span>面積3</span>
+</div>
+</div>
+<hr>
+<p><strong>SoA：Structure of Arrays</strong></p>
+<small class="muted">データの項目ごとにまとめる</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>コード1</span>
+</div>
+<div>
+<span>コード2</span>
+</div>
+<div>
+<span>コード3</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>名称1</span>
+</div>
+<div>
+<span>名称2</span>
+</div>
+<div>
+<span>名称3</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>人口1</span>
+</div>
+<div>
+<span>人口2</span>
+</div>
+<div>
+<span>人口3</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>面積1</span>
+</div>
+<div>
+<span>面積2</span>
+</div>
+<div>
+<span>面積3</span>
+</div>
+</div>
+<small class="muted">論理的なデータ配置の比較。JavaScriptのオブジェクトが実際にこの通り連続配置されることを示す図ではありません。</small>
+</div>
+<p>人口だけを集計する場合、SoAのように人口データがまとまっている構造では、不要なデータへのアクセスを減らし、局所性を活用できる可能性があります。</p>
+<table><thead><tr><th>比較項目</th><th>AoS</th><th>SoA</th></tr></thead><tbody><tr><td>自治体単位の表示</td><td>扱いやすい</td><td>複数配列の参照が必要</td></tr><tr><td>特定項目の大量集計</td><td>一般的な実装に適する</td><td>高速化しやすい場合がある</td></tr><tr><td>可読性・保守性</td><td>比較的高い</td><td>管理が複雑になる場合がある</td></tr><tr><td>数値演算・TypedArray</td><td>工夫が必要</td><td>相性がよい</td></tr></tbody></table>
+<p>KurashiMapの通常の自治体一覧程度であれば、可読性の高いオブジェクト配列を優先して問題ないでしょう。</p>
+<p>大量の時系列データや地理空間データを扱い、実際に処理性能が問題になった段階で、データ配置の最適化を検討するのが合理的です。</p>
+<h3>11.4 Node.jsのメモリ使用量を調査する</h3>
+<p>Node.jsでは、<code>process.memoryUsage()</code>を使用して、プロセスのメモリ使用状況を取得できます。</p>
+<pre><code>const memory = process.memoryUsage();
+
+for (const [key, value] of Object.entries(memory)) {
+  console.log(
+    `${key}: ${(value / 1024 / 1024).toFixed(2)} MiB`
+  );
+}
+</code></pre>
+<table><thead><tr><th>項目</th><th>意味</th></tr></thead><tbody><tr><td>rss</td><td>プロセスが物理メモリ上で占有する領域</td></tr><tr><td>heapTotal</td><td>V8が確保しているヒープ領域</td></tr><tr><td>heapUsed</td><td>V8のヒープ内で使用されている領域</td></tr><tr><td>external</td><td>JavaScriptオブジェクトに関連する外部メモリ</td></tr><tr><td>arrayBuffers</td><td>ArrayBufferやBufferなどのデータ領域</td></tr></tbody></table>
+<p><code>arrayBuffers</code>は<code>external</code>に含まれるため、各項目を単純に合計してはいけません。</p>
+<p>例えば、大きなCSVやバイナリファイルを読み込んだときに、<code>heapUsed</code>だけを確認しても、プロセス全体のメモリ消費を把握できない場合があります。</p>
+<h3>11.5 障害調査：アプリケーションが遅い場合</h3>
+<p>CPU使用率が低いからといって、コンピュータの処理能力に問題がないとは限りません。</p>
+<p>データベース、ネットワーク、ストレージ、ロック、メモリアクセスなどの待ち時間が存在するためです。</p>
+<div>
+<svg viewBox="0 0 340 330" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="65" y="5" width="210" height="33" rx="5" fill="#64748b" fill-opacity=".13" stroke="#64748b"/>
+    <text x="170" y="26" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor">アプリケーションが遅い</text>
+    <path d="M170 38 V53" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M170 53 L258 89 L170 125 L82 89 Z" fill="#2563eb" fill-opacity=".08" stroke="#2563eb"/>
+    <text x="170" y="86" font-size="11" text-anchor="middle" fill="currentColor">CPU使用率</text>
+    <text x="170" y="100" font-size="10" text-anchor="middle" fill="currentColor">コア別・プロセス別</text>
+    <path d="M82 89 H49 V147 M258 89 H291 V147" stroke="currentColor" stroke-opacity=".5" fill="none"/>
+    <text x="49" y="111" font-size="10" fill="currentColor" text-anchor="middle">高い</text>
+    <text x="291" y="111" font-size="10" fill="currentColor" text-anchor="middle">低い</text>
+    <rect x="5" y="147" width="155" height="50" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+    <rect x="180" y="147" width="155" height="50" rx="5" fill="#0d9488" fill-opacity=".1" stroke="#0d9488"/>
+    <text x="82.5" y="166" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">CPUプロファイル</text>
+    <text x="82.5" y="182" font-size="10" fill="currentColor" text-anchor="middle">重い処理・GCなど</text>
+    <text x="257.5" y="166" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">待ち時間を調査</text>
+    <text x="257.5" y="182" font-size="10" fill="currentColor" text-anchor="middle">DB・通信・ロックなど</text>
+    <path d="M82 197 V215 H170 V230 M258 197 V215 H170" stroke="currentColor" stroke-opacity=".5" fill="none"/>
+    <rect x="40" y="230" width="260" height="39" rx="5" fill="#d97706" fill-opacity=".08" stroke="#d97706"/>
+    <text x="170" y="246" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor">メモリプレッシャー・GC・スワップ</text>
+    <text x="170" y="260" font-size="10" text-anchor="middle" fill="currentColor">メモリ不足や待機時間も確認</text>
+    <path d="M170 269 V286" stroke="currentColor" stroke-opacity=".5"/>
+    <rect x="40" y="286" width="260" height="35" rx="5" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+    <text x="170" y="307" font-size="11" font-weight="bold" fill="currentColor" text-anchor="middle">ボトルネックを特定して改善</text>
+  </svg>
+<small class="muted">調査の出発点を示す簡略フロー。CPU使用率だけで原因を断定しないことが重要。</small>
+</div>
+<p>この調査方法は、第1章の理解度チェックで未回答だったI/Oバウンドの問題にもつながります。</p></section>
+<section id="section-12"><h2>12. よくある誤解・注意点</h2><table><thead><tr><th>よくある誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>CPUキャッシュは計算結果を保存する</td><td>主にメモリ上の命令やデータを保持する</td></tr><tr><td>CPUの性能が高ければ処理は必ず速い</td><td>メモリアクセスやI/Oも性能に影響する</td></tr><tr><td>RAMを増やせば必ず高速になる</td><td>メモリ容量がボトルネックの場合に効果がある</td></tr><tr><td>空きメモリが少ないと異常である</td><td>OSがキャッシュに活用している場合がある</td></tr><tr><td>配列はすべて連続したメモリに配置される</td><td>言語や内部表現によって異なる</td></tr><tr><td>キャッシュ容量が大きいほど必ずよい</td><td>アクセス遅延や消費電力とのトレードオフがある</td></tr><tr><td>同じ計算量なら実行速度も同じ</td><td>局所性や実装上の定数コストによって異なる</td></tr><tr><td>ユニファイドメモリにはCPUキャッシュが不要</td><td>ユニファイドメモリでもキャッシュは必要</td></tr><tr><td>キャッシュミスが発生するとSSDへアクセスする</td><td>通常は下位キャッシュやRAMから取得する</td></tr></tbody></table>
+<h3>AI生成コードをレビューするときの注意点</h3>
+<p>AIは、機能的に正しいコードを生成しても、メモリ使用量やデータアクセスの効率まで考慮しているとは限りません。</p>
+<p>例えば、巨大な配列に対して<code>filter()</code>、<code>map()</code>、<code>sort()</code>を繰り返し使用すると、中間配列の生成やメモリアクセスが増加する場合があります。</p>
+<pre><code>const result = records
+  .filter((r) =&gt; r.active)
+  .map((r) =&gt; r.population)
+  .reduce((sum, n) =&gt; sum + n, 0);
+</code></pre>
+<p>次のように、1回の走査にまとめることもできます。</p>
+<pre><code>let result = 0;
+
+for (const record of records) {
+  if (record.active) {
+    result += record.population;
+  }
+}
+</code></pre>
+<p>どちらも計算量はO(n)ですが、後者は中間配列を生成しません。</p>
+<p>ただし、小規模なデータ処理であれば、前者の可読性を優先する判断も適切です。</p>
+<p><strong>性能上の問題を計測し、必要な箇所だけ最適化することが重要です。</strong></p></section>
+<section id="glossary"><h2>13. 重要用語集</h2><table><thead><tr><th>用語</th><th>意味</th><th>重要度</th></tr></thead><tbody><tr><td>メモリ階層</td><td>速度・容量・コストの異なる記憶装置を組み合わせた構造</td><td>★★★</td></tr><tr><td>レジスタ</td><td>CPU内部の高速な記憶領域</td><td>★★★</td></tr><tr><td>CPUキャッシュ</td><td>命令やデータへのアクセスを高速化する記憶領域</td><td>★★★</td></tr><tr><td>メモリウォール</td><td>CPUとメモリの性能差に起因する問題</td><td>★★</td></tr><tr><td>SRAM</td><td>回路の状態でデータを保持する高速なRAM</td><td>★★</td></tr><tr><td>DRAM</td><td>電荷でデータを保持する高密度なRAM</td><td>★★</td></tr><tr><td>キャッシュヒット</td><td>目的のデータがキャッシュに存在すること</td><td>★★★</td></tr><tr><td>キャッシュミス</td><td>目的のデータがキャッシュに存在しないこと</td><td>★★★</td></tr><tr><td>キャッシュライン</td><td>キャッシュがデータを管理するブロック単位</td><td>★★★</td></tr><tr><td>時間的局所性</td><td>最近参照したデータが再び参照されやすい性質</td><td>★★★</td></tr><tr><td>空間的局所性</td><td>近接するデータが参照されやすい性質</td><td>★★★</td></tr><tr><td>LRU</td><td>最近使用されていないデータを優先して置換する方式</td><td>★★</td></tr><tr><td>仮想メモリ</td><td>仮想アドレス空間を提供するメモリ管理機構</td><td>★★★</td></tr><tr><td>スワップ</td><td>メモリページをストレージへ退避する仕組み</td><td>★★★</td></tr><tr><td>TypedArray</td><td>固定幅の数値をバッファ上で扱うJavaScriptの型付き配列</td><td>★★</td></tr><tr><td>レイテンシ</td><td>処理要求から応答までの遅延</td><td>★★★</td></tr><tr><td>メモリプレッシャー</td><td>メモリ資源の不足や利用効率に関する指標</td><td>★★</td></tr></tbody></table></section>
+<section id="check"><h2>14. 理解度チェック</h2><p>全5問・100点満点。解答は提出後に確認できます。</p><p><strong>Q1（20点）</strong> CPUにはレジスタ、L1・L2キャッシュ、RAMなど複数の記憶領域があります。なぜ、すべてを1種類の高速な記憶装置で構成しないのでしょうか。速度・容量・コストの観点から説明してください。</p>
+<p><strong>Q2（20点）</strong> CPUキャッシュとReactのuseMemoは、どちらも処理の高速化に利用されます。それぞれ何を保持し、どのような処理を削減するのでしょうか。</p>
+<p><strong>Q3（20点）</strong> キャッシュラインとは何でしょうか。また、配列の要素を順番に処理する方が、飛び飛びに処理するより高速になる場合があるのはなぜでしょうか。</p>
+<p><strong>Q4（20点）</strong> キャッシュへのアクセス時間が1ns、キャッシュミス時の追加コストが100ns、ヒット率が95%の場合、平均メモリアクセス時間は何nsになりますか。計算式も示してください。</p>
+<p><strong>Q5（20点）</strong> Macでブラウザ、IDE、Dockerなどを起動したところ、アプリケーションの動作が重くなりました。CPU使用率は低い状態です。メモリに関してどのような原因を疑い、どのような指標やコマンドを確認しますか。</p><p><a href="../../tests/chapter/?quiz=chapter-003-quiz">理解度テストに進む</a></p><p>90〜100点：十分な理解、70〜89点：概ね理解、50〜69点：部分的な復習が必要、0〜49点：再学習推奨。</p></section>
+<section id="summary"><h2>15. 本日のまとめ</h2><div>
+<strong>第3章で身につけるべき5つの知識</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>1</span>
+</div>
+<div>
+<p><strong>メモリ階層</strong></p>
+<span>高速・小容量の記憶装置と、低速・大容量の記憶装置を組み合わせることで、性能とコストを両立する。</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>2</span>
+</div>
+<div>
+<p><strong>CPUキャッシュ</strong></p>
+<span>メインメモリへのアクセスを減らす。計算結果を再利用するメモ化とは異なる。</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>3</span>
+</div>
+<div>
+<p><strong>キャッシュライン</strong></p>
+<span>データを一定サイズのブロック単位で取得・管理する。</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>4</span>
+</div>
+<div>
+<p><strong>参照の局所性</strong></p>
+<span>同じデータや近接するデータへのアクセスが多いという性質を利用して高速化する。</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>5</span>
+</div>
+<div>
+<p><strong>実務への応用</strong></p>
+<span>処理時間、メモリ使用量、メモリプレッシャーなどを計測し、ボトルネックに応じて改善する。</span>
+</div>
+</div>
+</div>
+<p>本日の最も重要な考え方は、<strong>プログラムの実行速度は、計算そのものの速さだけでなく、必要なデータを取得する速さにも左右される</strong>ということです。</p>
+<p>この知識は、次回学習するデータ構造や、今後のアルゴリズム、データベースのインデックス、Webキャッシュ、パフォーマンスチューニングなどにつながります。</p></section>
+<section id="references"><h2>16. 参考資料</h2><div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Arm Developer</strong></p>
+<small class="muted">CPUアーキテクチャ・キャッシュ・メモリシステムに関する技術資料。</small>
+<p><a href="https://developer.arm.com/documentation">Arm公式技術ドキュメント</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Apple Developer — Metal</strong></p>
+<small class="muted">Apple SiliconのGPU・メモリアーキテクチャを学ぶための公式資料。</small>
+<p><a href="https://developer.apple.com/metal/">Metal公式ドキュメント</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Apple — アクティビティモニタユーザガイド</strong></p>
+<small class="muted">macOSにおけるメモリ使用状況やメモリプレッシャーの確認方法。</small>
+<p><a href="https://support.apple.com/ja-jp/guide/activity-monitor/actmntr1004/mac">Macのメモリ使用状況を表示する</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MDN — JavaScript TypedArray</strong></p>
+<small class="muted">型付き配列とバイナリデータの扱い方。</small>
+<p><a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/TypedArray">TypedArrayリファレンス</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Node.js — Process API</strong></p>
+<small class="muted">process.memoryUsage()によるメモリ使用量の取得。</small>
+<p><a href="https://nodejs.org/api/process.html#processmemoryusage">Node.js公式ドキュメント</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>React — useMemo</strong></p>
+<small class="muted">計算結果のキャッシュとパフォーマンス最適化。</small>
+<p><a href="https://react.dev/reference/react/useMemo">React公式ドキュメント</a></p>
+</div>
+</div>
+</div></section>
+<section id="next"><h2>次回予告</h2><p>第4章 データ構造</p></section>
+</template>
 </body>
 </html>
