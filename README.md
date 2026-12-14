@@ -1,6 +1,8 @@
-# Engineering Academy
+# tech-log
 
 現役ソフトウェアエンジニア向けの学習サイトです。12分野・60章のロードマップから、教科書、技術コラム、復習テストにアクセスできます。
+
+https://soshi-1114.github.io/tech-log/
 
 ```sh
 python3 -m http.server 8000
