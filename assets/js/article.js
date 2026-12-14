@@ -71,7 +71,6 @@ export function article(main, item, model, snapshot) {
   }
   const saved = chapter ? snapshot().chapters[item.id]?.section : snapshot().columns[item.id]?.section;
   let active = saved;
-  let timer;
   function viewport() {
     const top = document.querySelector('header').getBoundingClientRect().bottom;
     const boundary = Math.max(90,top + 55);
@@ -86,11 +85,10 @@ export function article(main, item, model, snapshot) {
     const section = sections[index]?.id;
     if (section && section !== active) {
       active = section;
-      clearTimeout(timer);
-      timer = setTimeout(() => update(state => {
+      update(state => {
         const entries = chapter ? state.chapters : state.columns;
         if (entries[item.id]) entries[item.id].section = section;
-      }),120);
+      });
     }
   }
   update(state => {

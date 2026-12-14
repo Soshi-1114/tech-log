@@ -10,7 +10,8 @@ export function validate(value) {
         (!entry.completedAt || date(entry.completedAt)) && (entry.section == null || id(entry.section)) &&
         map(entry.goals ?? {}, item => typeof item === 'boolean')) ||
       !map(value.columns, entry => record(entry) && (!entry.viewedAt || date(entry.viewedAt)) &&
-        (entry.bookmarked == null || typeof entry.bookmarked === 'boolean')) ||
+        (entry.bookmarked == null || typeof entry.bookmarked === 'boolean') &&
+        (entry.section == null || id(entry.section))) ||
       !Array.isArray(value.attempts) || !value.attempts.every(attempt =>
         record(attempt) && typeof attempt.id === 'string' && id(attempt.quizId) &&
         ['chapter','review','weekly'].includes(attempt.mode) && date(attempt.at) &&
@@ -70,7 +71,10 @@ export function restore(data) {
   });
 }
 export function reset() { return restore({ ...fresh(), theme: read().theme }); }
-export function backup() { return damaged ? damagedRaw : JSON.stringify(read(), null, 2); }
+export function backup() {
+  const data = read();
+  return damaged ? damagedRaw : JSON.stringify(data, null, 2);
+}
 window.addEventListener('storage', event => {
   if (event.key === key || event.key === null) {
     read();
