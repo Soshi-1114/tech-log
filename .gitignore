@@ -1,0 +1,7 @@
+.DS_Store
+.env*
+/materials/
+/private/
+/engineering-academy-backup*.json
+node_modules/
+__pycache__/
