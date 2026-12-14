@@ -14,5 +14,1488 @@
 <div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>データ構造</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
 <footer id="footer"></footer>
 
+<template id="article-body">
+<p class="muted">原稿から移行した教材です。図解の一部は静的表示で、操作版を別途掲載しています。</p>
+<section id="introduction"><p>同じ機能を実現するプログラムでも、データの持ち方によって処理速度やメモリ使用量は大きく変わります。</p>
+<p>JavaScriptでは、日常的にArray、Object、Map、Setなどを使用します。しかし、なぜこれらが別々に存在するのでしょうか。すべてのデータをArrayで管理してはいけないのでしょうか。</p>
+<p>今回は、データ構造の内部的な仕組みを理解し、用途に応じて適切なデータ構造を選択できるようになることを目指します。</p></section>
+<section id="objectives"><h2>1. 学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> データ構造が必要な理由を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> 配列と連結リストの内部構造の違いを理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-03"> スタックとキューの動作原理を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-04"> ハッシュテーブルが高速に検索できる理由を理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-05"> 木構造と階層データの関係を理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-06"> 実務でArray・Map・Setを適切に使い分けられる</label></p></section>
+<section id="recap"><h2>2. 前回の復習</h2><p>第3章では、CPUとメモリ階層について学習しました。</p>
+<table><thead><tr><th>重要概念</th><th>内容</th></tr></thead><tbody><tr><td>レジスタ</td><td>CPUが演算などに直接使用する記憶領域</td></tr><tr><td>CPUキャッシュ</td><td>命令やデータへのアクセスを高速化する</td></tr><tr><td>RAM</td><td>実行中のプログラムやデータを保持する</td></tr><tr><td>時間的局所性</td><td>最近使用したデータは再び使用されやすい</td></tr><tr><td>空間的局所性</td><td>近接するデータは続けて使用されやすい</td></tr><tr><td>メモリウォール</td><td>CPUとメモリの性能差による制約</td></tr></tbody></table>
+<p>特に、今回の学習と関係が深いのは<strong>空間的局所性</strong>です。</p>
+<p>メモリ上でデータが連続して配置されていれば、CPUキャッシュを効率的に活用できる可能性があります。逆に、データがメモリ上のさまざまな場所に分散していると、キャッシュミスが増える場合があります。</p>
+<p>データ構造は、こうしたハードウェアの特性にも関係しています。</p></section>
+<section id="section-03"><h2>3. データ構造とは何か</h2><h3>3.1 データ構造の定義</h3>
+<p>データ構造（Data Structure）とは、コンピュータ上でデータを効率的に格納・管理・操作するための構造です。</p>
+<p>例えば、以下の自治体データを管理するとします。</p>
+<pre><code>const cities = [
+  { code: &quot;40130&quot;, name: &quot;福岡市&quot; },
+  { code: &quot;40100&quot;, name: &quot;北九州市&quot; },
+  { code: &quot;40220&quot;, name: &quot;宗像市&quot; },
+];
+</code></pre>
+<p>自治体コードを指定して検索する場合、次のように実装できます。</p>
+<pre><code>const city = cities.find(
+  (city) =&gt; city.code === &quot;40220&quot;
+);
+</code></pre>
+<p>しかし、別のデータ構造を使用すれば、以下のようにも実装できます。</p>
+<pre><code>const cityMap = new Map(
+  cities.map((city) =&gt; [city.code, city])
+);
+
+const city = cityMap.get(&quot;40220&quot;);
+</code></pre>
+<p>どちらも同じ自治体を取得できますが、内部の検索方法は異なります。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<p><strong>Arrayによる検索</strong></p>
+<svg viewBox="0 0 340 112" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="6" y="24" width="102" height="54" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="57" y="45" text-anchor="middle" font-size="12" fill="currentColor">福岡市</text>
+      <text x="57" y="63" text-anchor="middle" font-size="11" fill="currentColor">40130</text>
+      <text x="57" y="15" text-anchor="middle" font-size="10" fill="currentColor">1回目</text>
+      <text x="57" y="97" text-anchor="middle" font-size="11" fill="#94a3b8">不一致</text>
+    
+      <rect x="119" y="24" width="102" height="54" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="45" text-anchor="middle" font-size="12" fill="currentColor">北九州市</text>
+      <text x="170" y="63" text-anchor="middle" font-size="11" fill="currentColor">40100</text>
+      <text x="170" y="15" text-anchor="middle" font-size="10" fill="currentColor">2回目</text>
+      <text x="170" y="97" text-anchor="middle" font-size="11" fill="#94a3b8">不一致</text>
+    
+      <rect x="232" y="24" width="102" height="54" rx="6" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+      <text x="283" y="45" text-anchor="middle" font-size="12" fill="currentColor">宗像市</text>
+      <text x="283" y="63" text-anchor="middle" font-size="11" fill="currentColor">40220</text>
+      <text x="283" y="15" text-anchor="middle" font-size="10" fill="currentColor">3回目</text>
+      <text x="283" y="97" text-anchor="middle" font-size="11" fill="#16a34a">一致</text>
+    
+  </svg>
+<small class="muted">先頭から順番に比較する線形探索。</small>
+<hr>
+<p><strong>Mapによる検索</strong></p>
+<svg viewBox="0 0 340 126" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="5" y="37" width="88" height="44" rx="6" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+    <text x="49" y="64" text-anchor="middle" font-size="12" fill="currentColor">40220</text>
+    <path d="M93 59 H121 M116 54 L121 59 L116 64" stroke="currentColor" fill="none" opacity=".6"/>
+    <rect x="123" y="37" width="91" height="44" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+    <text x="168" y="55" text-anchor="middle" font-size="10" fill="currentColor">キーから</text>
+    <text x="168" y="69" text-anchor="middle" font-size="10" fill="currentColor">格納先を特定</text>
+    <path d="M214 59 H240 M235 54 L240 59 L235 64" stroke="currentColor" fill="none" opacity=".6"/>
+    <rect x="242" y="37" width="93" height="44" rx="6" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+    <text x="288" y="64" text-anchor="middle" font-size="12" fill="currentColor">宗像市</text>
+    <text x="170" y="108" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">ハッシュテーブルを利用する場合の概念図</text>
+  </svg>
+<small class="muted">キーを利用して効率的にデータを取得する。</small>
+</div>
+<p>重要なのは、データ構造によって得意な操作と苦手な操作が異なることです。</p>
+<h3>3.2 データ構造とアルゴリズムの違い</h3>
+<table><thead><tr><th>概念</th><th>意味</th><th>具体例</th></tr></thead><tbody><tr><td>データ構造</td><td>データの持ち方</td><td>配列、木、ハッシュテーブル</td></tr><tr><td>アルゴリズム</td><td>問題を解決する手順</td><td>二分探索、ソート</td></tr><tr><td>データ型</td><td>値の種類や操作の規則</td><td>number、string、boolean</td></tr></tbody></table>
+<p>料理に例えると、データ構造は食材を収納する棚や冷蔵庫、アルゴリズムは調理手順に相当します。</p>
+<p>収納方法が適切でなければ、どれだけ効率的な調理手順を考えても、食材を探す時間がかかってしまいます。</p>
+<h3>3.3 なぜさまざまなデータ構造が生まれたのか</h3>
+<p>初期のコンピュータは、現在よりもメモリ容量や演算性能が大幅に制限されていました。</p>
+<p>限られた計算資源で大量のデータを処理するためには、単純にデータを並べるだけでなく、検索・追加・削除を効率化する仕組みが必要でした。</p>
+<p>その結果、用途に応じてさまざまなデータ構造が発展しました。</p>
+<p>現在でも、データベース、検索エンジン、ブラウザ、OS、AIなどの内部では、複数のデータ構造が組み合わされています。</p></section>
+<section id="section-04"><h2>4. データ構造の全体像</h2><div>
+<svg viewBox="0 0 340 330" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="105" y="5" width="130" height="35" rx="6" fill="#64748b" fill-opacity=".12" stroke="#94a3b8"/>
+    <text x="170" y="27" text-anchor="middle" font-size="13" font-weight="bold" fill="currentColor">データ構造</text>
+    <path d="M170 40 V54 H55 V70 M170 54 V70 M170 54 H285 V70" stroke="currentColor" stroke-opacity=".4" fill="none"/>
+    
+      <rect x="5" y="70" width="100" height="34" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="55" y="91" text-anchor="middle" font-size="11" fill="currentColor">線形構造</text>
+    
+      <rect x="120" y="70" width="100" height="34" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="170" y="91" text-anchor="middle" font-size="11" fill="currentColor">非線形構造</text>
+    
+      <rect x="235" y="70" width="100" height="34" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="285" y="91" text-anchor="middle" font-size="11" fill="currentColor">連想構造</text>
+    
+    
+      <rect x="5" y="120" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="55" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">配列</text>
+      <text x="55" y="152" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Array</text>
+    
+      <rect x="5" y="171" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="55" y="188" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">連結リスト</text>
+      <text x="55" y="203" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Linked List</text>
+    
+      <rect x="5" y="222" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="55" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">スタック</text>
+      <text x="55" y="254" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Stack</text>
+    
+      <rect x="5" y="273" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="55" y="290" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">キュー</text>
+      <text x="55" y="305" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Queue</text>
+    
+      <rect x="120" y="120" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="170" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">木</text>
+      <text x="170" y="152" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Tree</text>
+    
+      <rect x="120" y="171" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="170" y="188" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">グラフ</text>
+      <text x="170" y="203" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Graph</text>
+    
+      <rect x="235" y="120" width="100" height="43" rx="5" fill="#64748b" fill-opacity=".06" stroke="#94a3b8" stroke-opacity=".65"/>
+      <text x="285" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">ハッシュ表</text>
+      <text x="285" y="152" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">Hash Table</text>
+    
+  </svg>
+<small class="muted">代表的なデータ構造の概念的な分類。スタックやキューは操作規則を定義する抽象データ型でもあり、分類方法は一つではない。</small>
+</div>
+<p>本章では、特に実務で重要となる以下の構造を扱います。</p>
+<table><thead><tr><th>データ構造</th><th>得意な用途</th></tr></thead><tbody><tr><td>Array</td><td>一覧表示、順序管理</td></tr><tr><td>Linked List</td><td>ノードの連結、局所的な挿入・削除</td></tr><tr><td>Stack</td><td>履歴管理、関数呼び出し</td></tr><tr><td>Queue</td><td>タスクの順次処理</td></tr><tr><td>Hash Table</td><td>キーによる高速検索</td></tr><tr><td>Tree</td><td>階層管理、範囲検索</td></tr><tr><td>Graph</td><td>経路、依存関係、ネットワーク</td></tr></tbody></table></section>
+<section id="section-05"><h2>5. 配列（Array）</h2><h3>5.1 内部構造</h3>
+<p>配列は、複数の要素を順序付きで管理するデータ構造です。</p>
+<p>古典的な固定長・固定幅の配列では、要素がメモリ上に連続して配置されます。</p>
+<div>
+<svg viewBox="0 0 340 144" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <text x="36" y="15" font-size="11" text-anchor="middle" fill="currentColor">[0]</text>
+      <rect x="4" y="24" width="64" height="48" rx="4" fill="#64748b" fill-opacity=".08" stroke="#94a3b8"/>
+      <text x="36" y="54" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">10</text>
+      <text x="36" y="89" font-size="10" text-anchor="middle" fill="currentColor">1000</text>
+    
+      <text x="103" y="15" font-size="11" text-anchor="middle" fill="currentColor">[1]</text>
+      <rect x="71" y="24" width="64" height="48" rx="4" fill="#64748b" fill-opacity=".08" stroke="#94a3b8"/>
+      <text x="103" y="54" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">20</text>
+      <text x="103" y="89" font-size="10" text-anchor="middle" fill="currentColor">1004</text>
+    
+      <text x="170" y="15" font-size="11" text-anchor="middle" fill="currentColor">[2]</text>
+      <rect x="138" y="24" width="64" height="48" rx="4" fill="#64748b" fill-opacity=".08" stroke="#94a3b8"/>
+      <text x="170" y="54" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">30</text>
+      <text x="170" y="89" font-size="10" text-anchor="middle" fill="currentColor">1008</text>
+    
+      <text x="237" y="15" font-size="11" text-anchor="middle" fill="currentColor">[3]</text>
+      <rect x="205" y="24" width="64" height="48" rx="4" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+      <text x="237" y="54" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">40</text>
+      <text x="237" y="89" font-size="10" text-anchor="middle" fill="currentColor">1012</text>
+    
+      <text x="304" y="15" font-size="11" text-anchor="middle" fill="currentColor">[4]</text>
+      <rect x="272" y="24" width="64" height="48" rx="4" fill="#64748b" fill-opacity=".08" stroke="#94a3b8"/>
+      <text x="304" y="54" font-size="19" font-weight="bold" text-anchor="middle" fill="currentColor">50</text>
+      <text x="304" y="89" font-size="10" text-anchor="middle" fill="currentColor">1016</text>
+    
+    <path d="M237 94 V110" stroke="#2563eb" stroke-width="2"/>
+    <text x="170" y="129" font-size="11" text-anchor="middle" fill="currentColor">開始アドレス + インデックス × 要素サイズ</text>
+  </svg>
+<small class="muted">1要素4バイトの固定幅配列を仮定したメモリ配置。</small>
+</div>
+<p>例えば、配列の開始アドレスが1000で、1要素が4バイトの場合、インデックス3の要素の位置は次の式で求められます。</p>
+<p class="formula"><code>1000+3\times4=1012</code></p>
+<p>先頭から順番に調べる必要がありません。</p>
+<p>このように、位置を直接計算してアクセスすることを<strong>ランダムアクセス（Random Access）</strong>と呼びます。</p>
+<h3>5.2 JavaScriptのArrayとの違い</h3>
+<p>JavaScriptのArrayは、古典的な固定幅配列より柔軟な構造です。</p>
+<pre><code>const values = [
+  100,
+  &quot;hello&quot;,
+  true,
+  { id: 1 }
+];
+</code></pre>
+<p>異なる型のデータを格納でき、要素数も動的に変更できます。</p>
+<p>そのため、すべてのJavaScript配列が、固定幅の連続したメモリ領域として実装されているわけではありません。JavaScriptエンジンは、要素の型や配列の状態に応じて内部表現を最適化します。</p>
+<p>一方、TypedArrayは固定幅の数値データを連続したバイト領域として扱う場合に適しています。</p>
+<pre><code>const values = new Uint32Array([
+  10, 20, 30, 40, 50
+]);
+
+console.log(values.byteLength);
+// 20
+
+console.log(values.BYTES_PER_ELEMENT);
+// 4
+</code></pre>
+<p>画像処理、バイナリデータ、数値計算、WebGLなどで活用されます。</p>
+<h3>5.3 配列の弱点</h3>
+<p>配列はインデックスによるアクセスに優れていますが、一般的な密な配列の途中に要素を追加すると、後続の要素を移動する必要があります。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>配列への挿入シミュレーター</strong>
+<small class="muted">インデックス1に「X」を挿入する場合</small>
+<svg viewBox="0 0 340 156" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="10" y="8" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="37" y="35" text-anchor="middle" font-size="17" fill="currentColor">A</text>
+      
+    
+      <rect x="75" y="8" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="102" y="35" text-anchor="middle" font-size="17" fill="currentColor">B</text>
+      
+    
+      <rect x="140" y="8" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="167" y="35" text-anchor="middle" font-size="17" fill="currentColor">C</text>
+      
+    
+      <rect x="205" y="8" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="232" y="35" text-anchor="middle" font-size="17" fill="currentColor">D</text>
+      
+    
+    
+      <rect x="10" y="103" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".13" stroke="#94a3b8"/>
+      <text x="37" y="130" text-anchor="middle" font-size="17" fill="currentColor">A</text>
+    
+      <rect x="75" y="103" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".13" stroke="#94a3b8"/>
+      <text x="102" y="130" text-anchor="middle" font-size="17" fill="currentColor">B</text>
+    
+      <rect x="140" y="103" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".13" stroke="#94a3b8"/>
+      <text x="167" y="130" text-anchor="middle" font-size="17" fill="currentColor">C</text>
+    
+      <rect x="205" y="103" width="54" height="43" rx="5" fill="#64748b" fill-opacity=".13" stroke="#94a3b8"/>
+      <text x="232" y="130" text-anchor="middle" font-size="17" fill="currentColor">D</text>
+    
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<small class="muted">移動した既存要素</small>
+<strong>0 個</strong>
+</div>
+</div>
+</div>
+<p>JavaScriptでは次の操作に相当します。</p>
+<pre><code>const items = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;];
+
+items.splice(1, 0, &quot;X&quot;);
+
+console.log(items);
+// [&quot;A&quot;, &quot;X&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;]
+</code></pre>
+<h3>5.4 配列の操作コスト</h3>
+<table><thead><tr><th>操作</th><th>一般的な密な動的配列</th></tr></thead><tbody><tr><td>インデックスによる取得</td><td>O(1)</td></tr><tr><td>値による線形検索</td><td>O(n)</td></tr><tr><td>末尾への追加</td><td>償却O(1)</td></tr><tr><td>末尾からの削除</td><td>O(1)</td></tr><tr><td>先頭への追加・削除</td><td>O(n)</td></tr><tr><td>途中への追加・削除</td><td>O(n)</td></tr></tbody></table>
+<p>O(1)はデータ数に依存しない定数時間、O(n)はデータ数に比例する線形時間を表します。</p>
+<p>JavaScriptのArrayについては実装や状態によって異なり、これらの計算量が言語仕様で一律に保証されているわけではありません。</p>
+<p>計算量の詳細は第5章で学習します。</p>
+<div class="group" style="padding:1rem"><h3>配列への挿入シミュレーター（操作版）</h3><div data-simulation="array-insert"></div></div></section>
+<section id="section-06"><h2>6. 連結リスト（Linked List）</h2><h3>6.1 内部構造</h3>
+<p>連結リストは、各要素が次の要素への参照を保持するデータ構造です。</p>
+<p>配列とは異なり、データをメモリ上の連続した領域に配置する必要がありません。</p>
+<div>
+<svg viewBox="0 0 340 182" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="6" y="14" width="108" height="43" rx="5" fill="#2563eb" fill-opacity=".08" stroke="#2563eb"/>
+      <path stroke="#2563eb" opacity=".5"/>
+      <text x="33" y="40" font-size="16" text-anchor="middle" fill="currentColor">A</text>
+      <text x="87" y="40" font-size="10" text-anchor="middle" fill="currentColor">next</text>
+      <text x="60" y="71" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">address: 1000</text>
+    
+      <rect x="220" y="14" width="108" height="43" rx="5" fill="#2563eb" fill-opacity=".08" stroke="#2563eb"/>
+      <path stroke="#2563eb" opacity=".5"/>
+      <text x="247" y="40" font-size="16" text-anchor="middle" fill="currentColor">B</text>
+      <text x="301" y="40" font-size="10" text-anchor="middle" fill="currentColor">next</text>
+      <text x="274" y="71" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">address: 2048</text>
+    
+      <rect x="105" y="113" width="108" height="43" rx="5" fill="#2563eb" fill-opacity=".08" stroke="#2563eb"/>
+      <path stroke="#2563eb" opacity=".5"/>
+      <text x="132" y="139" font-size="16" text-anchor="middle" fill="currentColor">C</text>
+      <text x="186" y="139" font-size="10" text-anchor="middle" fill="currentColor">null</text>
+      <text x="159" y="170" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">address: 1500</text>
+    
+    <path d="M114 35 H220 M214 30 L220 35 L214 40 M328 35 H335 V94 H159 V113 M154 107 L159 113 L164 107" stroke="currentColor" stroke-width="1.5" fill="none" opacity=".7"/>
+  </svg>
+<small class="muted">物理的な配置が離れていても、参照によってA → B → Cの順序を維持できる。</small>
+</div>
+<p>各要素はノード（Node）と呼ばれ、主に以下の情報を持ちます。</p>
+<pre><code>type ListNode&lt;T&gt; = {
+  value: T;
+  next: ListNode&lt;T&gt; | null;
+};
+</code></pre>
+<p>JavaScriptでは、低レベルのメモリアドレスを直接管理するのではなく、オブジェクトへの参照を利用して実装します。</p>
+<h3>6.2 要素を追加する仕組み</h3>
+<p>例えば、AとBの間にXを追加するとします。</p>
+<div>
+<small class="muted">追加前</small>
+<svg viewBox="0 0 340 65" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="10" y="10" width="75" height="43" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="47" y="37" font-size="16" text-anchor="middle" fill="currentColor">A</text>
+      <path stroke="currentColor" fill="none"/>
+    
+      <rect x="130" y="10" width="75" height="43" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="167" y="37" font-size="16" text-anchor="middle" fill="currentColor">B</text>
+      <path stroke="currentColor" fill="none"/>
+    
+      <rect x="250" y="10" width="75" height="43" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="287" y="37" font-size="16" text-anchor="middle" fill="currentColor">C</text>
+      
+    
+  </svg>
+<small class="muted">追加後</small>
+<svg viewBox="0 0 340 65" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="5" y="10" width="67" height="43" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="38" y="37" font-size="16" text-anchor="middle" fill="currentColor">A</text>
+      <path stroke="#16a34a" fill="none"/>
+    
+      <rect x="91" y="10" width="67" height="43" rx="6" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+      <text x="124" y="37" font-size="16" text-anchor="middle" fill="currentColor">X</text>
+      <path stroke="#16a34a" fill="none"/>
+    
+      <rect x="177" y="10" width="67" height="43" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="210" y="37" font-size="16" text-anchor="middle" fill="currentColor">B</text>
+      <path stroke="currentColor" fill="none"/>
+    
+      <rect x="263" y="10" width="67" height="43" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="296" y="37" font-size="16" text-anchor="middle" fill="currentColor">C</text>
+      
+    
+  </svg>
+<small class="muted">後続の要素を移動する必要はなく、参照先を書き換える。</small>
+</div>
+<pre><code>const b: ListNode&lt;string&gt; = {
+  value: &quot;B&quot;,
+  next: null
+};
+
+const a: ListNode&lt;string&gt; = {
+  value: &quot;A&quot;,
+  next: b
+};
+
+// AとBの間にXを追加
+const x: ListNode&lt;string&gt; = {
+  value: &quot;X&quot;,
+  next: a.next
+};
+
+a.next = x;
+</code></pre>
+<p>変更する参照の数は一定なので、挿入位置の直前のノードが分かっていれば、O(1)で追加できます。</p>
+<p>ただし、挿入する位置を先頭から探す場合にはO(n)の検索が必要になる可能性があります。</p>
+<h3>6.3 配列と連結リストの比較</h3>
+<table><thead><tr><th>比較項目</th><th>配列</th><th>単方向連結リスト</th></tr></thead><tbody><tr><td>インデックスアクセス</td><td>O(1)</td><td>O(n)</td></tr><tr><td>値の検索</td><td>O(n)</td><td>O(n)</td></tr><tr><td>既知の位置への挿入</td><td>O(n)の場合あり</td><td>O(1)</td></tr><tr><td>メモリ配置</td><td>連続的な実装が可能</td><td>分散可能</td></tr><tr><td>参照の保持</td><td>構造上は不要</td><td>必要</td></tr><tr><td>キャッシュ効率</td><td>比較的高い</td><td>低くなりやすい</td></tr></tbody></table>
+<p>ここで前回のメモリ階層の知識が役立ちます。</p>
+<p>配列はデータを連続的に読み込める場合、空間的局所性を活用できます。一方、連結リストでは参照をたどるたびに別のメモリ領域へアクセスする可能性があります。</p>
+<p><strong>理論上の計算量が優れているからといって、実際の処理速度も必ず優れているとは限りません。</strong></p></section>
+<section id="section-07"><h2>7. スタック（Stack）</h2><h3>7.1 LIFOという考え方</h3>
+<p>スタックは、最後に追加したデータを最初に取り出す構造です。</p>
+<p><strong>LIFO：Last In, First Out（後入れ先出し）</strong></p>
+<p>積み重ねた皿をイメージすると理解しやすいでしょう。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>スタック操作シミュレーター</strong>
+<svg viewBox="0 0 340 250" width="100%" role="img" style="max-width:100%;height:auto">
+    <path d="M94 16 V232 H246 V16" stroke="currentColor" stroke-opacity=".4" stroke-width="2" fill="none"/>
+    
+      <rect x="104" y="194" width="132" height="30" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="214" font-size="15" text-anchor="middle" fill="currentColor">A</text>
+    
+      <rect x="104" y="160" width="132" height="30" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="180" font-size="15" text-anchor="middle" fill="currentColor">B</text>
+    
+      <rect x="104" y="126" width="132" height="30" rx="4" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+      <text x="170" y="146" font-size="15" text-anchor="middle" fill="currentColor">C</text>
+    
+    
+      <path stroke="#2563eb" fill="none"/>
+      <text x="282" y="145" font-size="11" fill="currentColor">TOP</text>
+    
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+</div>
+<div style="flex:1 1 120px">
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">初期状態</small>
+</div>
+</div>
+<h3>7.2 JavaScriptでの実装</h3>
+<pre><code>const stack = [];
+
+stack.push(&quot;A&quot;);
+stack.push(&quot;B&quot;);
+stack.push(&quot;C&quot;);
+
+console.log(stack.pop()); // C
+console.log(stack.pop()); // B
+console.log(stack.pop()); // A
+</code></pre>
+<table><thead><tr><th>操作</th><th>意味</th></tr></thead><tbody><tr><td>Push</td><td>最上部に追加する</td></tr><tr><td>Pop</td><td>最上部から取り出す</td></tr><tr><td>Peek</td><td>最上部を確認する</td></tr><tr><td>IsEmpty</td><td>空かどうか確認する</td></tr></tbody></table>
+<h3>7.3 実務例：Undo機能</h3>
+<p>テキストエディタや画像編集アプリの「元に戻す」機能は、スタックを利用して設計できます。</p>
+<pre><code>const history = [];
+
+let text = &quot;&quot;;
+
+function edit(newText) {
+  history.push(text);
+  text = newText;
+}
+
+function undo() {
+  if (history.length &gt; 0) {
+    text = history.pop();
+  }
+}
+
+edit(&quot;Hello&quot;);
+edit(&quot;Hello World&quot;);
+
+undo();
+
+console.log(text);
+// Hello
+</code></pre>
+<p>実際のエディタでは、文字列全体を毎回保存するのではなく、変更差分や操作コマンドを保持するなど、メモリ効率を考慮することがあります。</p>
+<h3>7.4 コールスタック</h3>
+<p>JavaScriptの関数呼び出しも、スタックの考え方で理解できます。</p>
+<pre><code>function a() {
+  b();
+}
+
+function b() {
+  c();
+}
+
+function c() {
+  console.log(&quot;Hello&quot;);
+}
+
+a();
+</code></pre>
+<div>
+<svg viewBox="0 0 340 168" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <path stroke="currentColor" stroke-opacity=".3" fill="none"/>
+      
+        <rect x="10" y="102" width="64" height="28" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="42" y="120" text-anchor="middle" font-size="12" fill="currentColor">a()</text>
+      
+      <text x="42" y="154" text-anchor="middle" font-size="10" fill="currentColor">a呼出</text>
+    
+      <path stroke="currentColor" stroke-opacity=".3" fill="none"/>
+      
+        <rect x="96" y="102" width="64" height="28" rx="4" fill="#64748b" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="128" y="120" text-anchor="middle" font-size="12" fill="currentColor">a()</text>
+      
+        <rect x="96" y="68" width="64" height="28" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="128" y="86" text-anchor="middle" font-size="12" fill="currentColor">b()</text>
+      
+      <text x="128" y="154" text-anchor="middle" font-size="10" fill="currentColor">b呼出</text>
+    
+      <path stroke="currentColor" stroke-opacity=".3" fill="none"/>
+      
+        <rect x="182" y="102" width="64" height="28" rx="4" fill="#64748b" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="214" y="120" text-anchor="middle" font-size="12" fill="currentColor">a()</text>
+      
+        <rect x="182" y="68" width="64" height="28" rx="4" fill="#64748b" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="214" y="86" text-anchor="middle" font-size="12" fill="currentColor">b()</text>
+      
+        <rect x="182" y="34" width="64" height="28" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="214" y="52" text-anchor="middle" font-size="12" fill="currentColor">c()</text>
+      
+      <text x="214" y="154" text-anchor="middle" font-size="10" fill="currentColor">c呼出</text>
+    
+      <path stroke="currentColor" stroke-opacity=".3" fill="none"/>
+      
+        <rect x="268" y="102" width="64" height="28" rx="4" fill="#64748b" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="300" y="120" text-anchor="middle" font-size="12" fill="currentColor">a()</text>
+      
+        <rect x="268" y="68" width="64" height="28" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#94a3b8"/>
+        <text x="300" y="86" text-anchor="middle" font-size="12" fill="currentColor">b()</text>
+      
+      <text x="300" y="154" text-anchor="middle" font-size="10" fill="currentColor">c終了</text>
+    
+  </svg>
+<small class="muted">関数が呼び出されると実行コンテキストが積まれ、終了すると取り除かれる概念モデル。</small>
+</div>
+<p>再帰処理が深くなりすぎると、コールスタックの上限に達することがあります。</p>
+<pre><code>function recursive() {
+  recursive();
+}
+
+recursive();
+
+// RangeError:
+// Maximum call stack size exceeded
+</code></pre>
+<p>これがスタックオーバーフローの一例です。</p>
+<div class="group" style="padding:1rem"><h3>スタック操作シミュレーター（操作版）</h3><div data-simulation="stack"></div></div></section>
+<section id="section-08"><h2>8. キュー（Queue）</h2><h3>8.1 FIFOという考え方</h3>
+<p>キューは、最初に追加したデータを最初に取り出す構造です。</p>
+<p><strong>FIFO：First In, First Out（先入れ先出し）</strong></p>
+<p>レジの待ち行列と同じ考え方です。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>キュー操作シミュレーター</strong>
+<svg viewBox="0 0 340 125" width="100%" role="img" style="max-width:100%;height:auto">
+    <text x="10" y="20" font-size="11" fill="currentColor">先頭・取り出し側</text>
+    <text x="330" y="20" font-size="11" text-anchor="end" fill="currentColor">末尾・追加側</text>
+    <path d="M5 36 H335 M5 95 H335" stroke="currentColor" stroke-opacity=".25"/>
+    
+      <rect x="10" y="44" width="47" height="43" rx="5" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
+      <text x="33.5" y="71" font-size="16" text-anchor="middle" fill="currentColor">A</text>
+    
+      <rect x="63" y="44" width="47" height="43" rx="5" fill="#64748b" fill-opacity=".13" stroke="#94a3b8"/>
+      <text x="86.5" y="71" font-size="16" text-anchor="middle" fill="currentColor">B</text>
+    
+      <rect x="116" y="44" width="47" height="43" rx="5" fill="#64748b" fill-opacity=".13" stroke="#94a3b8"/>
+      <text x="139.5" y="71" font-size="16" text-anchor="middle" fill="currentColor">C</text>
+    
+    
+    <path d="M45 108 H10 l6 -5 m-6 5 l6 5 M330 108 H295 l6 -5 m-6 5 l6 5" stroke="currentColor" stroke-opacity=".6" fill="none"/>
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+</div>
+<div style="flex:1 1 120px">
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">初期状態</small>
+</div>
+</div>
+<h3>8.2 JavaScriptでの実装</h3>
+<pre><code>const queue = [];
+
+queue.push(&quot;Task A&quot;);
+queue.push(&quot;Task B&quot;);
+queue.push(&quot;Task C&quot;);
+
+console.log(queue.shift()); // Task A
+console.log(queue.shift()); // Task B
+</code></pre>
+<p>ただし、Arrayの<code>shift()</code>は先頭の要素を取り除く操作です。大きな配列では、内部的な要素移動などによって処理コストが増える可能性があります。</p>
+<p>大量のタスクを処理する場合には、リングバッファや連結リストなどを利用したキューの方が適することがあります。</p>
+<h3>8.3 実務例：バックグラウンドジョブ</h3>
+<p>例えば、Webアプリでユーザーが画像をアップロードしたとします。</p>
+<p>画像の圧縮、サムネイル生成、ストレージへの保存をすべてHTTPリクエストの中で処理すると、レスポンスが遅くなる可能性があります。</p>
+<div>
+<svg viewBox="0 0 340 288" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="35" y="5" width="270" height="47" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="24" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">ユーザー</text>
+      <text x="170" y="40" text-anchor="middle" font-size="10" fill="currentColor">画像アップロード</text>
+      <path stroke="currentColor" opacity=".5" fill="none"/>
+    
+      <rect x="35" y="67" width="270" height="47" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="86" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">Web API</text>
+      <text x="170" y="102" text-anchor="middle" font-size="10" fill="currentColor">ジョブを登録して応答</text>
+      <path stroke="currentColor" opacity=".5" fill="none"/>
+    
+      <rect x="35" y="129" width="270" height="47" rx="6" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="170" y="148" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">ジョブキュー</text>
+      <text x="170" y="164" text-anchor="middle" font-size="10" fill="currentColor">Task A → Task B → Task C</text>
+      <path stroke="currentColor" opacity=".5" fill="none"/>
+    
+      <rect x="35" y="191" width="270" height="47" rx="6" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="210" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">バックグラウンドワーカー</text>
+      <text x="170" y="226" text-anchor="middle" font-size="10" fill="currentColor">画像圧縮・サムネイル生成</text>
+      
+    
+    <path d="M170 238 V253" stroke="currentColor" opacity=".5"/>
+    <rect x="100" y="253" width="140" height="29" rx="5" fill="#16a34a" fill-opacity=".1" stroke="#16a34a"/>
+    <text x="170" y="271" font-size="11" text-anchor="middle" fill="currentColor">処理完了・保存</text>
+  </svg>
+</div>
+<p>この構成では、Web APIが処理をキューに登録し、ワーカーが後から処理します。</p>
+<p>代表的な活用例には、メール送信、通知配信、データ集計、AI生成処理などがあります。</p>
+<p>ただし、実際の分散ジョブキューでは、再試行や複数ワーカーによる並列処理があるため、必ずしも完了順序までFIFOになるとは限りません。</p>
+<h3>8.4 スタックとキューの比較</h3>
+<table><thead><tr><th>比較項目</th><th>スタック</th><th>キュー</th></tr></thead><tbody><tr><td>処理順序</td><td>LIFO</td><td>FIFO</td></tr><tr><td>A、B、Cを追加</td><td>C → B → A</td><td>A → B → C</td></tr><tr><td>追加操作</td><td>Push</td><td>Enqueue</td></tr><tr><td>取得操作</td><td>Pop</td><td>Dequeue</td></tr><tr><td>主な用途</td><td>Undo、関数呼び出し</td><td>ジョブ管理、待ち行列</td></tr></tbody></table>
+<div class="group" style="padding:1rem"><h3>キュー操作シミュレーター（操作版）</h3><div data-simulation="queue"></div></div></section>
+<section id="section-09"><h2>9. ハッシュテーブル（Hash Table）</h2><p>本章の中でも、特にWebアプリケーション開発において重要なデータ構造です。</p>
+<h3>9.1 なぜハッシュテーブルが必要なのか</h3>
+<p>1万件のユーザーデータから、特定のユーザーIDを検索することを考えます。</p>
+<pre><code>const user = users.find(
+  (user) =&gt; user.id === targetId
+);
+</code></pre>
+<p>対象が配列の末尾にあれば、1万件のデータを比較する必要があります。</p>
+<p>ハッシュテーブルは、キーからデータの格納位置を効率的に特定することで、この検索コストを削減します。</p>
+<h3>9.2 ハッシュ関数の仕組み</h3>
+<p>ハッシュ関数（Hash Function）とは、入力されたデータを一定範囲の数値などに変換する関数です。</p>
+<p>ハッシュテーブルでは、その結果を利用してデータの格納先を決定します。</p>
+<p>例えば、簡略化したハッシュ関数を考えます。</p>
+<pre><code>function hash(key) {
+  return key % 8;
+}
+</code></pre>
+<p>キーを8で割った余りを格納先とします。</p>
+<table><thead><tr><th>キー</th><th>計算</th><th>格納先</th></tr></thead><tbody><tr><td>17</td><td>17 % 8</td><td>1</td></tr><tr><td>26</td><td>26 % 8</td><td>2</td></tr><tr><td>35</td><td>35 % 8</td><td>3</td></tr><tr><td>49</td><td>49 % 8</td><td>1</td></tr></tbody></table>
+<p>この例では、17と49の格納先が同じになります。</p>
+<p>これを<strong>ハッシュ衝突（Hash Collision）</strong>と呼びます。</p>
+<h3>9.3 ハッシュテーブルの動作を体験する</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>ハッシュテーブル・シミュレーター</strong>
+<small class="muted">簡略化したハッシュ関数：key % 8</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>登録するキー</span>
+</div>
+<div>
+<small class="muted">格納先インデックス</small>
+<strong>1</strong>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>0</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">空</small>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>1</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>17</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>2</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>26</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>3</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>35</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>4</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">空</small>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>5</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">空</small>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>6</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">空</small>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>7</span>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">空</small>
+</div>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+<span>17、26、35が登録されています</span>
+<small class="muted">49や57を登録すると、17と同じ格納先に衝突する様子を確認できます。</small>
+</div>
+<h3>9.4 ハッシュ衝突への対処</h3>
+<p>代表的な方法には、チェイン法とオープンアドレス法があります。</p>
+<div>
+<p><strong>チェイン法（Separate Chaining）</strong></p>
+<svg viewBox="0 0 340 112" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="10" y="5" width="45" height="29" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="32" y="24" text-anchor="middle" font-size="12" fill="currentColor">0</text>
+    
+      <rect x="10" y="40" width="45" height="29" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="32" y="59" text-anchor="middle" font-size="12" fill="currentColor">1</text>
+    
+      <rect x="10" y="75" width="45" height="29" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="32" y="94" text-anchor="middle" font-size="12" fill="currentColor">2</text>
+    
+    
+      <rect x="78" y="40" width="65" height="29" rx="4" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="110" y="59" text-anchor="middle" font-size="12" fill="currentColor">17</text>
+      <path stroke="currentColor" fill="none" opacity=".6"/>
+    
+      <rect x="166" y="40" width="65" height="29" rx="4" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="198" y="59" text-anchor="middle" font-size="12" fill="currentColor">49</text>
+      <path stroke="currentColor" fill="none" opacity=".6"/>
+    
+      <rect x="254" y="40" width="65" height="29" rx="4" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="286" y="59" text-anchor="middle" font-size="12" fill="currentColor">57</text>
+      <path stroke="currentColor" fill="none" opacity=".6"/>
+    
+  </svg>
+<small class="muted">同じ格納先に複数のデータを保持する。</small>
+<hr>
+<p><strong>オープンアドレス法（Open Addressing）</strong></p>
+<svg viewBox="0 0 340 102" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <text x="36" y="15" text-anchor="middle" font-size="10" fill="currentColor">0</text>
+      <rect x="5" y="23" width="62" height="42" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="36" y="49" text-anchor="middle" font-size="15" fill="currentColor">—</text>
+    
+      <text x="103" y="15" text-anchor="middle" font-size="10" fill="currentColor">1</text>
+      <rect x="72" y="23" width="62" height="42" rx="4" fill="#2563eb" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="103" y="49" text-anchor="middle" font-size="15" fill="currentColor">17</text>
+    
+      <text x="170" y="15" text-anchor="middle" font-size="10" fill="currentColor">2</text>
+      <rect x="139" y="23" width="62" height="42" rx="4" fill="#2563eb" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="49" text-anchor="middle" font-size="15" fill="currentColor">49</text>
+    
+      <text x="237" y="15" text-anchor="middle" font-size="10" fill="currentColor">3</text>
+      <rect x="206" y="23" width="62" height="42" rx="4" fill="#2563eb" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="237" y="49" text-anchor="middle" font-size="15" fill="currentColor">57</text>
+    
+      <text x="304" y="15" text-anchor="middle" font-size="10" fill="currentColor">4</text>
+      <rect x="273" y="23" width="62" height="42" rx="4" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="304" y="49" text-anchor="middle" font-size="15" fill="currentColor">—</text>
+    
+    <path d="M103 70 V83 H170 V70 M170 83 H237 V70" stroke="#d97706" stroke-width="1.5" fill="none"/>
+    <text x="170" y="98" text-anchor="middle" font-size="10" fill="currentColor">衝突した場合に別の空き位置を探索</text>
+  </svg>
+<small class="muted">同じテーブル内で別の格納先を探す。図は線形探索方式の例。</small>
+</div>
+<p>ハッシュテーブルでは、データが特定の格納先に偏らないようにすることが重要です。</p>
+<p>また、データ数に対する格納領域の割合を管理し、必要に応じてテーブルを拡張・再構成します。</p>
+<h3>9.5 なぜ高速なのか</h3>
+<p>適切なハッシュ関数と容量管理を使用する一般的なハッシュテーブルでは、検索・追加・削除の期待計算量はO(1)です。</p>
+<p>一方、衝突が極端に集中した場合などには、最悪O(n)になる実装もあります。</p>
+<p>ハッシュテーブルの高速性は、データの数だけではなく、ハッシュ関数の品質や格納領域の管理にも依存しています。</p>
+<div class="group" style="padding:1rem"><h3>ハッシュテーブル・シミュレーター（操作版）</h3><div data-simulation="hash"></div></div></section>
+<section id="section-10"><h2>10. JavaScriptのMap・Set・Object</h2><h3>10.1 Map</h3>
+<p>Mapは、キーと値の組み合わせを管理するデータ構造です。</p>
+<pre><code>const users = new Map&lt;number, string&gt;();
+
+users.set(101, &quot;Tanaka&quot;);
+users.set(102, &quot;Suzuki&quot;);
+
+console.log(users.get(101));
+// Tanaka
+
+console.log(users.has(102));
+// true
+
+console.log(users.size);
+// 2
+</code></pre>
+<p>Mapでは文字列だけでなく、数値やオブジェクトなどもキーとして使用できます。</p>
+<pre><code>const map = new Map();
+
+map.set(1, &quot;number&quot;);
+map.set(&quot;1&quot;, &quot;string&quot;);
+
+console.log(map.size);
+// 2
+</code></pre>
+<p>数値の1と文字列の"1"は、異なるキーとして管理されます。</p>
+<p>なお、ECMAScriptの仕様はMapの平均アクセス時間が要素数に対して劣線形であることを要求していますが、内部実装をハッシュテーブルに限定しているわけではありません。</p>
+<h3>10.2 Set</h3>
+<p>Setは、重複しない値の集合を管理するデータ構造です。</p>
+<pre><code>const selectedIds = new Set();
+
+selectedIds.add(&quot;40130&quot;);
+selectedIds.add(&quot;40220&quot;);
+selectedIds.add(&quot;40130&quot;);
+
+console.log(selectedIds.size);
+// 2
+
+console.log(selectedIds.has(&quot;40220&quot;));
+// true
+</code></pre>
+<p>配列の重複を削除する場合にも使用できます。</p>
+<pre><code>const ids = [
+  &quot;40130&quot;,
+  &quot;40220&quot;,
+  &quot;40130&quot;
+];
+
+const uniqueIds = [...new Set(ids)];
+
+console.log(uniqueIds);
+// [&quot;40130&quot;, &quot;40220&quot;]
+</code></pre>
+<p>ただし、オブジェクトの重複判定には注意が必要です。</p>
+<pre><code>const set = new Set([
+  { id: 1 },
+  { id: 1 }
+]);
+
+console.log(set.size);
+// 2
+</code></pre>
+<p>内容が同じでも、異なるオブジェクト参照であれば別の要素として扱われます。</p>
+<h3>10.3 Array・Map・Set・Objectの使い分け</h3>
+<table><thead><tr><th>比較項目</th><th>Array</th><th>Map</th><th>Set</th><th>Object</th></tr></thead><tbody><tr><td>主な用途</td><td>一覧</td><td>キー検索</td><td>集合・重複排除</td><td>構造化データ</td></tr><tr><td>重複</td><td>可能</td><td>キーは一意</td><td>不可</td><td>プロパティキーは一意</td></tr><tr><td>順序</td><td>インデックス順</td><td>挿入順</td><td>挿入順</td><td>仕様上の列挙順</td></tr><tr><td>キー</td><td>インデックス等</td><td>任意の値</td><td>値自体</td><td>文字列・Symbol</td></tr><tr><td>件数取得</td><td>length</td><td>size</td><td>size</td><td>Object.keys等</td></tr><tr><td>JSON変換</td><td>直接可能</td><td>要変換</td><td>要変換</td><td>直接可能</td></tr></tbody></table>
+<p>Objectは、ユーザーや商品のような属性を持つデータを表現する場合に適しています。</p>
+<p>Mapは、動的なキーを使ってデータを頻繁に検索・追加・削除する場合の有力な選択肢です。</p></section>
+<section id="section-11"><h2>11. 木構造（Tree）</h2><h3>11.1 木構造とは</h3>
+<p>木構造は、データを親子関係によって階層的に管理するデータ構造です。</p>
+<p>配列や連結リストが基本的に一次元的な構造であるのに対して、木構造は分岐を持ちます。</p>
+<div>
+<svg viewBox="0 0 340 228" width="100%" role="img" style="max-width:100%;height:auto">
+    <path d="M170 42 V58 H86 V80 M170 58 H254 V80 M86 114 V132 H42 V151 M86 132 H130 V151 M254 114 V132 H210 V151 M254 132 H298 V151" stroke="currentColor" stroke-opacity=".4" fill="none" stroke-width="1.5"/>
+    
+      <rect x="130" y="6" width="80" height="35" rx="6" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".7"/>
+      <text x="170" y="28" font-size="12" text-anchor="middle" fill="currentColor">日本</text>
+    
+      <rect x="40" y="80" width="92" height="35" rx="6" fill="#64748b" fill-opacity=".12" stroke="#64748b" stroke-opacity=".7"/>
+      <text x="86" y="102" font-size="12" text-anchor="middle" fill="currentColor">福岡県</text>
+    
+      <rect x="208" y="80" width="92" height="35" rx="6" fill="#64748b" fill-opacity=".12" stroke="#64748b" stroke-opacity=".7"/>
+      <text x="254" y="102" font-size="12" text-anchor="middle" fill="currentColor">佐賀県</text>
+    
+      <rect x="5" y="151" width="74" height="35" rx="6" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".7"/>
+      <text x="42" y="173" font-size="12" text-anchor="middle" fill="currentColor">福岡市</text>
+    
+      <rect x="93" y="151" width="74" height="35" rx="6" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".7"/>
+      <text x="130" y="173" font-size="12" text-anchor="middle" fill="currentColor">宗像市</text>
+    
+      <rect x="173" y="151" width="74" height="35" rx="6" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".7"/>
+      <text x="210" y="173" font-size="12" text-anchor="middle" fill="currentColor">佐賀市</text>
+    
+      <rect x="261" y="151" width="74" height="35" rx="6" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".7"/>
+      <text x="298" y="173" font-size="12" text-anchor="middle" fill="currentColor">唐津市</text>
+    
+    <text x="223" y="27" font-size="10" fill="currentColor" opacity=".6">ルート</text>
+    <text x="170" y="209" font-size="11" text-anchor="middle" fill="currentColor" opacity=".65">リーフ（葉ノード）</text>
+  </svg>
+<small class="muted">国・都道府県・市区町村の階層を簡略化した木構造。</small>
+</div>
+<p>木構造では、以下の用語が使用されます。</p>
+<table><thead><tr><th>用語</th><th>意味</th></tr></thead><tbody><tr><td>Root</td><td>最上位のノード</td></tr><tr><td>Parent</td><td>親ノード</td></tr><tr><td>Child</td><td>子ノード</td></tr><tr><td>Leaf</td><td>子を持たないノード</td></tr><tr><td>Depth</td><td>ルートからの距離</td></tr><tr><td>Subtree</td><td>木の一部分を構成する木</td></tr></tbody></table>
+<h3>11.2 Web開発とDOM</h3>
+<p>フロントエンドエンジニアが日常的に扱うDOMも、木構造を持っています。</p>
+<div>
+<svg viewBox="0 0 340 244" width="100%" role="img" style="max-width:100%;height:auto">
+    <path d="M170 36 V51 H80 V66 M170 51 H260 V66 M260 98 V114 H210 V129 M260 114 H310 V129 M210 161 V194" stroke="currentColor" stroke-opacity=".4" fill="none"/>
+    
+      <rect x="135" y="4" width="70" height="32" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="170" y="24" text-anchor="middle" font-size="12" fill="currentColor">html</text>
+    
+      <rect x="45" y="66" width="70" height="32" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="80" y="86" text-anchor="middle" font-size="12" fill="currentColor">head</text>
+    
+      <rect x="225" y="66" width="70" height="32" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="260" y="86" text-anchor="middle" font-size="12" fill="currentColor">body</text>
+    
+      <rect x="175" y="129" width="70" height="32" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="210" y="149" text-anchor="middle" font-size="12" fill="currentColor">main</text>
+    
+      <rect x="280" y="129" width="60" height="32" rx="5" fill="#64748b" fill-opacity=".1" stroke="#94a3b8"/>
+      <text x="310" y="149" text-anchor="middle" font-size="12" fill="currentColor">footer</text>
+    
+      <rect x="175" y="194" width="70" height="32" rx="5" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+      <text x="210" y="214" text-anchor="middle" font-size="12" fill="currentColor">h1</text>
+    
+  </svg>
+</div>
+<pre><code>&lt;html&gt;
+  &lt;head&gt;&lt;/head&gt;
+  &lt;body&gt;
+    &lt;main&gt;
+      &lt;h1&gt;Hello&lt;/h1&gt;
+    &lt;/main&gt;
+    &lt;footer&gt;&lt;/footer&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<p>CSSセレクター、DOM操作、イベント伝播などを理解するうえでも、木構造の知識は重要です。</p>
+<h3>11.3 二分探索木（Binary Search Tree）</h3>
+<p>二分探索木は、各ノードが最大2つの子を持ち、左側に小さい値、右側に大きい値を配置する探索用の木構造です。ここでは重複のない値を扱います。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>二分探索木シミュレーター</strong>
+<span>検索する値</span>
+<svg viewBox="0 0 340 194" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <line x1="170" y1="28" x2="85" y2="91" stroke="#94a3b8" stroke-width="1.2"/>
+    
+      <line x1="170" y1="28" x2="255" y2="91" stroke="#2563eb" stroke-width="2.5"/>
+    
+      <line x1="85" y1="91" x2="42" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+    
+      <line x1="85" y1="91" x2="128" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+    
+      <line x1="255" y1="91" x2="212" y2="160" stroke="#2563eb" stroke-width="2.5"/>
+    
+      <line x1="255" y1="91" x2="298" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+    
+    
+      <circle cx="170" cy="28" r="22" fill="#2563eb" fill-opacity=".2" stroke="#2563eb" stroke-width="2"/>
+      <text x="170" y="33" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">50</text>
+    
+      <circle cx="85" cy="91" r="22" fill="#64748b" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="85" y="96" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">30</text>
+    
+      <circle cx="255" cy="91" r="22" fill="#2563eb" fill-opacity=".2" stroke="#2563eb" stroke-width="2"/>
+      <text x="255" y="96" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">70</text>
+    
+      <circle cx="42" cy="160" r="22" fill="#64748b" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="42" y="165" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">20</text>
+    
+      <circle cx="128" cy="160" r="22" fill="#64748b" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="128" y="165" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">40</text>
+    
+      <circle cx="212" cy="160" r="22" fill="#16a34a" fill-opacity=".2" stroke="#16a34a" stroke-width="2"/>
+      <text x="212" y="165" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">60</text>
+    
+      <circle cx="298" cy="160" r="22" fill="#64748b" fill-opacity=".07" stroke="#94a3b8" stroke-width="1"/>
+      <text x="298" y="165" text-anchor="middle" font-size="15" font-weight="bold" fill="currentColor">80</text>
+    
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<small class="muted">探索経路</small>
+<p><strong>50 → 70 → 60</strong></p>
+</div>
+<div>
+<small class="muted">比較回数</small>
+<strong>3回</strong>
+</div>
+</div>
+<span>対象の値が見つかりました。</span>
+</div>
+<p>60を検索する場合、まず50と比較します。60は50より大きいため右側に進み、次に70と比較します。60は70より小さいため左側に進みます。</p>
+<p>すべてのノードを確認する必要はありません。</p>
+<p>木の高さが適切に保たれていれば、検索をO(log n)で実行できます。</p>
+<h3>11.4 木が偏るとどうなるのか</h3>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<p><strong>平衡に近い木</strong></p>
+<svg viewBox="0 0 160 180" width="100%" role="img" style="max-width:100%;height:auto">
+        <path d="M80 24 L40 77 M80 24 L120 77 M40 77 L20 130 M40 77 L60 130 M120 77 L100 130 M120 77 L140 130" stroke="#94a3b8" fill="none"/>
+        
+          <circle cx="80" cy="24" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="80" y="28" font-size="12" text-anchor="middle" fill="currentColor">4</text>
+        
+          <circle cx="40" cy="77" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="40" y="81" font-size="12" text-anchor="middle" fill="currentColor">2</text>
+        
+          <circle cx="120" cy="77" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="120" y="81" font-size="12" text-anchor="middle" fill="currentColor">6</text>
+        
+          <circle cx="20" cy="130" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="20" y="134" font-size="12" text-anchor="middle" fill="currentColor">1</text>
+        
+          <circle cx="60" cy="130" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="60" y="134" font-size="12" text-anchor="middle" fill="currentColor">3</text>
+        
+          <circle cx="100" cy="130" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="100" y="134" font-size="12" text-anchor="middle" fill="currentColor">5</text>
+        
+          <circle cx="140" cy="130" r="15" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+          <text x="140" y="134" font-size="12" text-anchor="middle" fill="currentColor">7</text>
+        
+      </svg>
+<small class="muted">最大3回のノード比較</small>
+</div>
+<div style="flex:1 1 120px">
+<p><strong>偏った木</strong></p>
+<svg viewBox="0 0 160 180" width="100%" role="img" style="max-width:100%;height:auto">
+        <path d="M20 15 L40 40 L60 65 L80 90 L100 115 L120 140 L140 165" stroke="#94a3b8" fill="none"/>
+        
+          <circle cx="20" cy="15" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="20" y="19" font-size="11" text-anchor="middle" fill="currentColor">1</text>
+        
+          <circle cx="40" cy="40" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="40" y="44" font-size="11" text-anchor="middle" fill="currentColor">2</text>
+        
+          <circle cx="60" cy="65" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="60" y="69" font-size="11" text-anchor="middle" fill="currentColor">3</text>
+        
+          <circle cx="80" cy="90" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="80" y="94" font-size="11" text-anchor="middle" fill="currentColor">4</text>
+        
+          <circle cx="100" cy="115" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="100" y="119" font-size="11" text-anchor="middle" fill="currentColor">5</text>
+        
+          <circle cx="120" cy="140" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="120" y="144" font-size="11" text-anchor="middle" fill="currentColor">6</text>
+        
+          <circle cx="140" cy="165" r="12" fill="#d97706" fill-opacity=".1" stroke="#d97706"/>
+          <text x="140" y="169" font-size="11" text-anchor="middle" fill="currentColor">7</text>
+        
+      </svg>
+<small class="muted">最大7回のノード比較</small>
+</div>
+</div>
+</div>
+<p>二分探索木でも、データの追加順序によっては連結リストのような形になり、検索性能がO(n)まで悪化します。</p>
+<p>この問題を解決するために、AVL木や赤黒木などの自己平衡二分探索木が存在します。</p>
+<p>また、データベースのインデックスでは、ストレージへのアクセス効率を考慮したB-treeやその派生構造が広く使用されています。</p>
+<p>データベース編で詳しく学習する予定です。</p>
+<h3>11.5 グラフ（Graph）との違い</h3>
+<p>木構造は、連結で閉路を持たないグラフの一種です。</p>
+<p>一般的なグラフでは、ノード間に自由な接続関係を持たせることができます。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<p><strong>木構造</strong></p>
+<svg viewBox="0 0 150 130" width="100%" role="img" style="max-width:100%;height:auto">
+        <path d="M75 20 L30 65 M75 20 L120 65 M30 65 L15 110 M30 65 L65 110" stroke="#94a3b8" stroke-width="1.5"/>
+        
+          <circle cx="75" cy="20" r="11" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+        
+          <circle cx="30" cy="65" r="11" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+        
+          <circle cx="120" cy="65" r="11" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+        
+          <circle cx="15" cy="110" r="11" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+        
+          <circle cx="65" cy="110" r="11" fill="#2563eb" fill-opacity=".2" stroke="#2563eb"/>
+        
+      </svg>
+<small class="muted">階層構造・閉路なし</small>
+</div>
+<div style="flex:1 1 120px">
+<p><strong>グラフ</strong></p>
+<svg viewBox="0 0 150 130" width="100%" role="img" style="max-width:100%;height:auto">
+        <path d="M75 20 L20 55 L40 110 L115 110 L130 55 Z M20 55 L115 110 M75 20 L40 110" stroke="#94a3b8" stroke-width="1.5" fill="none"/>
+        
+          <circle cx="75" cy="20" r="11" fill="#0d9488" fill-opacity=".2" stroke="#0d9488"/>
+        
+          <circle cx="20" cy="55" r="11" fill="#0d9488" fill-opacity=".2" stroke="#0d9488"/>
+        
+          <circle cx="40" cy="110" r="11" fill="#0d9488" fill-opacity=".2" stroke="#0d9488"/>
+        
+          <circle cx="115" cy="110" r="11" fill="#0d9488" fill-opacity=".2" stroke="#0d9488"/>
+        
+          <circle cx="130" cy="55" r="11" fill="#0d9488" fill-opacity=".2" stroke="#0d9488"/>
+        
+      </svg>
+<small class="muted">複雑な接続関係・閉路も可能</small>
+</div>
+</div>
+</div>
+<p>グラフは、道路ネットワーク、SNSのフォロー関係、パッケージの依存関係、経路探索などで使用されます。</p>
+<div class="group" style="padding:1rem"><h3>二分探索木シミュレーター（操作版）</h3><div data-simulation="bst"></div></div></section>
+<section id="section-12"><h2>12. データ構造と処理性能</h2><h3>12.1 データ構造別の計算量</h3>
+<p>ここまでの内容を整理します。</p>
+<table><thead><tr><th>データ構造</th><th>検索</th><th>追加</th><th>削除</th></tr></thead><tbody><tr><td>動的配列</td><td>O(n)</td><td>末尾：償却O(1)</td><td>途中：O(n)</td></tr><tr><td>連結リスト</td><td>O(n)</td><td>O(1) ※</td><td>O(1) ※</td></tr><tr><td>スタック</td><td>O(n)</td><td>O(1)程度</td><td>O(1)程度</td></tr><tr><td>キュー</td><td>O(n)</td><td>O(1)程度</td><td>O(1)程度</td></tr><tr><td>ハッシュテーブル</td><td>期待O(1)</td><td>期待O(1)</td><td>期待O(1)</td></tr><tr><td>平衡二分探索木</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr></tbody></table>
+<small class="muted">※連結リストは操作に必要なノード参照が既知の場合。スタック・キューは適切な実装を前提とする。ハッシュテーブルは衝突分布や容量管理が適切な場合。</small>
+<h3>12.2 データ量が増えるとどうなるのか</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>データ件数と探索コストの関係</strong>
+<small class="muted">線形探索と対数時間探索の理論的な比較</small>
+<svg viewBox="0 0 340 185" role="img" style="width:100%;height:auto"><path d="M38 18 V150 H320" stroke="currentColor" fill="none" opacity=".5"/><text x="35" y="153" font-size="9" text-anchor="end" fill="currentColor">0</text><text x="35" y="111.33333333333333" font-size="9" text-anchor="end" fill="currentColor">3333</text><text x="35" y="69.66666666666666" font-size="9" text-anchor="end" fill="currentColor">6667</text><text x="35" y="28" font-size="9" text-anchor="end" fill="currentColor">10000</text><polyline fill="none" stroke="#2563eb" stroke-width="2" points="38,149.875 131.33333333333331,148.75 224.66666666666666,137.5 318,25"/><polyline fill="none" stroke="#0d9488" stroke-width="2" points="38,149.95 131.33333333333331,149.9125 224.66666666666666,149.875 318,149.825"/><polyline fill="none" stroke="#d97706" stroke-width="2" points="38,149.9875 131.33333333333331,149.9875 224.66666666666666,149.9875 318,149.9875"/><text x="38" y="164" font-size="9" fill="currentColor" text-anchor="middle">10</text><text x="131.33333333333331" y="164" font-size="9" fill="currentColor" text-anchor="middle">100</text><text x="224.66666666666666" y="164" font-size="9" fill="currentColor" text-anchor="middle">1,000</text><text x="318" y="164" font-size="9" fill="currentColor" text-anchor="middle">10,000</text></svg>
+<p><span style="color:#2563eb">●</span> O(n) 線形　<span style="color:#0d9488">●</span> O(log n) 対数　<span style="color:#d97706">●</span> O(1) 定数</p>
+<small class="muted">実測時間ではなく、計算量の増加傾向を表す概念的なモデル。</small>
+</div>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>データ量を変更して比較する</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>データ件数</span>
+<strong>10,000件</strong>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>O(n) — 線形探索</span>
+<p><strong>10,000回</strong></p>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>O(log n) — 二分探索</span>
+<p><strong>14回</strong></p>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>O(1) — 定数時間モデル</span>
+<p><strong>1回</strong></p>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<small class="muted">比較回数・操作回数の簡略モデル。バーは見やすさのため対数スケールで表示している。</small>
+</div>
+<p>データが少ない場合には、データ構造の違いによる影響は小さいかもしれません。</p>
+<p>しかし、データ量や検索回数が増えると、設計時のデータ構造の選択が大きな性能差につながります。</p></section>
+<section id="section-13"><h2>13. Mac・Node.jsで性能を検証する</h2><p>実際にArrayとMapの検索性能を比較してみましょう。</p>
+<h3>13.1 ベンチマークコード</h3>
+<p>以下のコードを<code>benchmark.mjs</code>として保存してください。</p>
+<pre><code>import { performance } from &quot;node:perf_hooks&quot;;
+
+const N = 100_000;
+const SEARCH_COUNT = 5_000;
+
+const users = Array.from(
+  { length: N },
+  (_, id) =&gt; ({
+    id,
+    name: `User ${id}`,
+  })
+);
+
+// Mapの構築時間を計測
+const buildStart = performance.now();
+
+const userMap = new Map(
+  users.map(user =&gt; [user.id, user])
+);
+
+const buildTime =
+  performance.now() - buildStart;
+
+// 同じ検索対象を両方で使用する
+const targets = Array.from(
+  { length: SEARCH_COUNT },
+  () =&gt; Math.floor(Math.random() * N)
+);
+
+function benchmark(label, search) {
+  // 簡易ウォームアップ
+  for (const id of targets.slice(0, 100)) {
+    search(id);
+  }
+
+  let checksum = 0;
+  const start = performance.now();
+
+  for (const id of targets) {
+    checksum += search(id)?.id ?? 0;
+  }
+
+  const elapsed = performance.now() - start;
+
+  console.log(
+    label,
+    `${elapsed.toFixed(2)} ms`,
+    `checksum=${checksum}`
+  );
+}
+
+console.log(
+  &quot;Map build:&quot;,
+  `${buildTime.toFixed(2)} ms`
+);
+
+benchmark(
+  &quot;Array.find:&quot;,
+  id =&gt; users.find(user =&gt; user.id === id)
+);
+
+benchmark(
+  &quot;Map.get:&quot;,
+  id =&gt; userMap.get(id)
+);
+</code></pre>
+<h3>13.2 実行方法</h3>
+<p>Macのターミナルで実行します。</p>
+<pre><code>node benchmark.mjs
+</code></pre>
+<p>メモリ使用量なども含めて確認したい場合は、次のコマンドを使用できます。</p>
+<pre><code>/usr/bin/time -l node benchmark.mjs
+</code></pre>
+<h3>13.3 結果の考察</h3>
+<p>多くの環境では、このように同じデータを繰り返し検索する条件において、Mapの検索時間がArray.findより短くなることが期待できます。</p>
+<p>ただし、Mapを構築するためにも時間とメモリが必要です。</p>
+<div>
+<p><strong>Arrayの場合</strong></p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>データ取得</span>
+</div>
+<div>
+<span>繰り返し検索</span>
+</div>
+</div>
+<p><strong>Mapの場合</strong></p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>データ取得</span>
+</div>
+<div>
+<span>Map構築</span>
+</div>
+<div>
+<span>検索</span>
+</div>
+</div>
+<small class="muted">Mapは事前準備のコストを支払う代わりに、その後の検索を効率化する。時間配分は説明用のイメージ。</small>
+</div>
+<p>検索を1回しかしない場合、Mapを構築するよりArray.findを使用した方が効率的なこともあります。</p>
+<p>このように、性能改善では<strong>前処理・検索回数・メモリ消費のトレードオフ</strong>を考慮する必要があります。</p>
+<p>なお、このコードは学習用の簡易ベンチマークであり、今回実機での測定は行っていません。厳密な比較には、複数回の測定や実行順序、JIT最適化、GCの影響なども考慮してください。</p></section>
+<section id="section-14"><h2>14. 実務への応用</h2><h3>14.1 KurashiMapの自治体データ検索</h3>
+<p>KurashiMapのような統計・地図サービスでは、自治体コードをキーとした検索やデータの結合が頻繁に発生すると考えられます。</p>
+<p>例えば、自治体情報と人口統計を結合する処理を想定します。</p>
+<p><strong>改善前：配列を繰り返し検索する</strong></p>
+<pre><code>const result = municipalities.map(city =&gt; {
+  const population = populationData.find(
+    item =&gt; item.code === city.code
+  );
+
+  return {
+    ...city,
+    population: population?.value ?? null,
+  };
+});
+</code></pre>
+<p>このコードはシンプルですが、自治体ごとに人口データを先頭から検索します。</p>
+<p>自治体数をn、人口データ数をmとすると、最悪の場合の計算量はO(n × m)です。</p>
+<p><strong>改善後：Mapによるインデックスを構築する</strong></p>
+<pre><code>const populationMap = new Map(
+  populationData.map(item =&gt; [
+    item.code,
+    item.value,
+  ])
+);
+
+const result = municipalities.map(city =&gt; ({
+  ...city,
+  population:
+    populationMap.get(city.code) ?? null,
+}));
+</code></pre>
+<p>一般的なハッシュテーブルを前提とすると、期待計算量はO(n + m)になります。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>自治体データ結合の処理コスト比較</strong>
+<small class="muted">両方のデータセットが同じ件数の場合</small>
+<span>自治体データ件数</span>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">Array.findの繰り返し</small>
+<strong>2,890,000</strong>
+<small class="muted">最悪時の比較回数</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">Mapを利用</small>
+<strong>3,400</strong>
+<small class="muted">構築・検索の操作回数モデル</small>
+</div>
+</div>
+</div>
+<hr>
+<small class="muted">比較回数とMap操作回数を簡略化した理論モデルであり、実際の処理速度の倍率を示すものではありません。</small>
+</div>
+<p>ただし、Mapでは同じキーが複数回登録された場合、後から登録した値で上書きされます。</p>
+<p>人口統計に複数年度のデータが存在する場合には、自治体コードだけをキーにする設計では不十分かもしれません。年度との複合キーや、自治体ごとに複数の統計を保持する構造を検討する必要があります。</p>
+<p>性能だけでなく、データの意味や一意性も考慮することが重要です。</p>
+<h3>14.2 Reactでの選択状態管理</h3>
+<p>複数の自治体を選択できるUIを考えます。</p>
+<p>Arrayを利用する場合は、選択状態を<code>includes()</code>で確認します。</p>
+<pre><code>const selected = selectedIds.includes(city.code);
+</code></pre>
+<p>選択状態の確認が頻繁に発生する場合は、Setを利用する設計も考えられます。</p>
+<pre><code>const [selectedIds, setSelectedIds] =
+  useState&lt;Set&lt;string&gt;&gt;(() =&gt; new Set());
+
+function toggleSelection(id: string) {
+  setSelectedIds(previous =&gt; {
+    const next = new Set(previous);
+
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+
+    return next;
+  });
+}
+</code></pre>
+<pre><code>const selected = selectedIds.has(city.code);
+</code></pre>
+<p>Reactでは既存のSetを直接変更するのではなく、新しいSetを生成して状態を更新することが重要です。</p>
+<p>一方、この実装では状態更新時にSet全体をコピーするコストが発生します。検索だけを見て、常にArrayより高速だと判断することはできません。</p>
+<h3>14.3 AIが生成したコードのレビュー</h3>
+<p>AIコーディングツールが、次のようなコードを生成することがあります。</p>
+<pre><code>const result = products.map(product =&gt; ({
+  ...product,
+  category: categories.find(
+    category =&gt; category.id === product.categoryId
+  ),
+  supplier: suppliers.find(
+    supplier =&gt; supplier.id === product.supplierId
+  ),
+}));
+</code></pre>
+<p>機能的には正しくても、大量のデータを扱う場合には性能上の問題が生じる可能性があります。</p>
+<p>レビューでは、次の観点を確認してください。</p>
+<ul>
+<li>同じ配列を繰り返し検索していないか。</li>
+<li>MapやSetによって検索を効率化できないか。</li>
+<li>インデックスの構築コストに見合う検索回数があるか。</li>
+<li>キーの重複やデータ欠損を考慮しているか。</li>
+<li>データ量の増加に耐えられる設計か。</li>
+<li>最適化によってコードが不必要に複雑になっていないか。</li>
+</ul>
+<p>AIが生成したコードを評価するためには、動作確認だけでなく、内部のデータ構造と処理コストを理解することが重要です。</p></section>
+<section id="section-15"><h2>15. よくある誤解・注意点</h2><table><thead><tr><th>よくある誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>Mapは常にArrayより速い</td><td>構築コストや検索回数によって異なる</td></tr><tr><td>JavaScriptのArrayは必ず連続したメモリに格納される</td><td>エンジンや配列の状態によって内部表現が異なる</td></tr><tr><td>連結リストの挿入は常にO(1)</td><td>挿入位置を探すコストが別途必要</td></tr><tr><td>ハッシュテーブルは必ずO(1)</td><td>衝突や容量管理の影響を受ける</td></tr><tr><td>Setは内容が同じオブジェクトを重複排除する</td><td>オブジェクトは参照によって判定される</td></tr><tr><td>二分探索木は必ずO(log n)</td><td>木が偏るとO(n)になる</td></tr><tr><td>計算量が小さい方が必ず速い</td><td>CPUキャッシュや定数コストも影響する</td></tr><tr><td>キューは処理完了順序も必ずFIFOになる</td><td>並列処理や再試行によって変わる場合がある</td></tr></tbody></table></section>
+<section id="glossary"><h2>16. 重要用語集</h2><div>
+</div></section>
+<section id="check"><h2>17. 理解度チェック</h2><p>全5問・100点満点。解答は提出後に確認できます。</p><p><strong>Q1（20点）</strong> 配列と連結リストの内部構造の違いを説明してください。また、配列がインデックスを指定して高速にアクセスできる理由を説明してください。</p>
+<p><strong>Q2（20点）</strong> スタックとキューの違いを説明してください。また、それぞれが適している実務上の用途を1つずつ挙げてください。</p>
+<p><strong>Q3（20点）</strong> ハッシュテーブルが配列の線形探索よりも高速に検索できる理由を説明してください。また、ハッシュ衝突とは何でしょうか。</p>
+<p><strong>Q4（20点）</strong> 二分探索木では、なぜすべてのノードを調べずに目的の値を検索できるのでしょうか。また、木の形が偏るとどのような問題が発生しますか。</p>
+<p><strong>Q5（20点）</strong> 1万件の商品データと1,000件のカテゴリデータがあります。商品ごとにArray.find()を使用してカテゴリ情報を取得しています。この実装の問題点と、改善するためのデータ構造・処理手順を説明してください。</p><p><a href="../../tests/chapter/?quiz=chapter-004-quiz">理解度テストに進む</a></p><p>90〜100点：十分な理解、70〜89点：概ね理解、50〜69点：部分的な復習が必要、0〜49点：再学習推奨。</p></section>
+<section id="summary"><h2>18. 本日のまとめ</h2><p>今回の最重要ポイントは、<strong>データ構造の選択は、プログラムの性能と設計品質に直結する</strong>ということです。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>01</span>
+</div>
+<div>
+<p><strong>Array</strong></p>
+<span>順序付きのデータ管理とインデックスアクセスに適している。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>02</span>
+</div>
+<div>
+<p><strong>Linked List</strong></p>
+<span>参照によってデータを連結する。既知の位置での挿入・削除に適している。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>03</span>
+</div>
+<div>
+<p><strong>Stack</strong></p>
+<span>LIFO。履歴管理や関数呼び出しに利用される。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>04</span>
+</div>
+<div>
+<p><strong>Queue</strong></p>
+<span>FIFO。待ち行列やジョブ管理に利用される。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>05</span>
+</div>
+<div>
+<p><strong>Hash Table</strong></p>
+<span>キーから格納先を特定することで、効率的な検索を実現する。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>06</span>
+</div>
+<div>
+<p><strong>Tree</strong></p>
+<span>階層管理や順序を利用した効率的な探索に適している。</span>
+</div>
+</div>
+</div>
+<p>優れたエンジニアは、単にMapやSetの使い方を知っているだけではありません。</p>
+<p>どのような操作が頻繁に発生するのか、データがどの程度増えるのか、メモリ消費と処理速度のどちらを優先するのかを考えたうえで、データ構造を選択します。</p>
+<p>今後コードを書く際には、「このデータをなぜArrayで保持しているのか」という視点を持ってみてください。</p></section>
+<section id="references"><h2>19. 参考資料</h2><div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MDN — Array</strong></p>
+<small class="muted">JavaScriptの配列と各種操作メソッド。</small>
+<a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Array">日本語ドキュメント</a>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MDN — Map</strong></p>
+<small class="muted">キーと値の管理、Objectとの違い。</small>
+<a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Map">日本語ドキュメント</a>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MDN — Set</strong></p>
+<small class="muted">集合、重複排除、値の同一性。</small>
+<a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Set">日本語ドキュメント</a>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>ECMAScript Language Specification</strong></p>
+<small class="muted">Map・Setの正式な言語仕様。</small>
+<a href="https://tc39.es/ecma262/#sec-keyed-collections">Keyed Collections</a>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>V8 — Elements Kinds</strong></p>
+<small class="muted">JavaScript配列の内部表現とエンジンによる最適化。より深く理解したい場合に推奨。</small>
+<a href="https://v8.dev/blog/elements-kinds">V8公式技術ブログ</a>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Node.js — Performance Measurement APIs</strong></p>
+<small class="muted">performance.now()などの性能計測API。</small>
+<a href="https://nodejs.org/api/perf_hooks.html">Node.js公式ドキュメント</a>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MIT OpenCourseWare — Introduction to Algorithms</strong></p>
+<small class="muted">データ構造とアルゴリズムを体系的に学べるMITの講義資料。</small>
+<a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/">公式講義資料</a>
+</div>
+</div>
+</div></section>
+<section id="next"><h2>次回予告</h2><p>第5章 アルゴリズムと計算量</p></section>
+</template>
 </body>
 </html>
