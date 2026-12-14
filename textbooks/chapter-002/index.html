@@ -13,6 +13,1705 @@
 <header id="header"></header>
 <div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>データの表現と文字コード</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
 <footer id="footer"></footer>
+<template id="article-body">
+<p class="muted">原稿から移行した教材です。一部の操作図解は静的な初期状態で掲載し、対応する既存シミュレーターを追加しています。学習履歴はこの端末内で管理されます。</p>
+<section id="introduction"><p>今回は、コンピュータが数値、文字列、画像などのデータをどのように表現しているのかを学習します。</p>
+<p>JavaScriptで小数の計算結果がずれる理由、日本語が文字化けする理由、絵文字の文字数が正しく取得できない理由など、実務で遭遇する問題をコンピュータサイエンスの観点から理解していきます。</p>
+<p>なお、前回の次回予告ではアルゴリズムと計算量を予定していましたが、「04. 学習ロードマップ・進捗管理」に関する参照情報では、第2章は「データの表現と文字コード」となっていました。参照情報間に不一致があるため、今回はロードマップに対応する章題を優先します。</p></section>
+<section id="objectives"><h2>1. 学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> 2進数・10進数・16進数の関係を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> 符号付き整数と2の補数の仕組みを理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-03"> 浮動小数点数の誤差が発生する理由を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-04"> Unicode・UTF-8・UTF-16の違いを理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-05"> 文字化け・文字数・数値精度に関する実務上の問題に対応できる</label></p></section>
+<section id="recap"><h2>2. 前回の復習</h2><p>第1章では、CPU、メモリ、ストレージ、命令実行サイクル、キャッシュ、プログラムの実行原理について学習しました。</p>
+<p>以下の2つを復習してから、本日の学習に進みましょう。</p>
+<div>
+<p><strong>CPUキャッシュとメモ化の違い</strong></p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<p><strong>CPUキャッシュ</strong></p>
+<small class="muted">命令・データを保持</small>
+<p>メモリアクセス時間を削減する。</p>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<p><strong>メモ化</strong></p>
+<small class="muted">計算結果を保持</small>
+<p>同じ計算の再実行を削減する。</p>
+</div>
+</div>
+</div>
+<hr>
+<p><strong>CPUバウンドとI/Oバウンド</strong></p>
+<p>CPUの演算能力が制約となるのがCPUバウンド、データベースやネットワークなどの入出力が制約となるのがI/Oバウンドです。</p>
+<p>性能改善では、まず処理時間の内訳を計測して原因を特定します。</p>
+</div>
+<p>本日は、CPUが処理し、メモリが保持している「データそのもの」の仕組みに焦点を当てます。</p></section>
+<section id="section-03"><h2>3. コンピュータにとってデータとは何か</h2><p>コンピュータ内部では、数値も文字も画像も音声も、基本的にはビット列として表現されています。</p>
+<p>例えば、次の8ビットのデータを考えてみましょう。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>0</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>0</strong>
+</div>
+<div>
+<strong>0</strong>
+</div>
+<div>
+<strong>0</strong>
+</div>
+<div>
+<strong>0</strong>
+</div>
+<div>
+<strong>0</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+</div>
+<small class="muted">同じビット列：01000001</small>
+<svg viewBox="0 0 320 34" width="100%" role="img" style="max-width:100%;height:auto">
+    <path d="M160 0 V14 H54 V32 M160 14 V32 M160 14 H266 V32" stroke="currentColor" stroke-opacity=".4" fill="none"/>
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">整数として解釈</small>
+<strong>65</strong>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">ASCII文字</small>
+<strong>A</strong>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">16進数表記</small>
+<strong>41</strong>
+</div>
+</div>
+</div>
+</div>
+<p>同じビット列でも、どのような規則で解釈するかによって意味が変わります。</p>
+<p>画像であれば画素の色情報、音声であれば波形のサンプル値として解釈することもできます。</p>
+<p><strong>データの意味は、ビット列そのものだけでなく、その解釈方法によって決まります。</strong></p>
+<p>この原則は、ファイルフォーマット、データ型、通信プロトコル、シリアライゼーションなどを理解するための土台になります。</p>
+<h3>3.1 なぜ2進数が採用されたのか</h3>
+<p>デジタル回路では、電圧の高低などによって異なる状態を表現できます。</p>
+<p>多数の電圧段階を細かく区別するよりも、2つの状態を区別する方が、一般にノイズに対して頑健な回路を設計しやすくなります。</p>
+<p>そのため、0と1を利用した2進数がデジタルコンピュータの基本となっています。</p></section>
+<section id="section-04"><h2>4. 2進数・10進数・16進数</h2><h3>4.1 基数と位取り記数法</h3>
+<p>私たちが日常生活で使用している10進数は、0〜9の10種類の数字で数値を表現します。</p>
+<p>例えば、123という数値は以下のように分解できます。</p>
+<p>\[</p>
+<p>123=1\times10^2+2\times10^1+3\times10^0</p>
+<p>\]</p>
+<p>2進数も同じ考え方ですが、基数が10ではなく2になります。</p>
+<p>\[</p>
+<p>1101_2=8+4+0+1=13_10</p>
+<p>\]</p>
+<table><thead><tr><th>比較項目</th><th>2進数</th><th>10進数</th><th>16進数</th></tr></thead><tbody><tr><td>英語</td><td>Binary</td><td>Decimal</td><td>Hexadecimal</td></tr><tr><td>基数</td><td>2</td><td>10</td><td>16</td></tr><tr><td>使用する文字</td><td>0、1</td><td>0〜9</td><td>0〜9、A〜F</td></tr><tr><td>15の表現</td><td>1111</td><td>15</td><td>F</td></tr><tr><td>255の表現</td><td>11111111</td><td>255</td><td>FF</td></tr><tr><td>JSの接頭辞</td><td><code>0b</code></td><td>なし</td><td><code>0x</code></td></tr></tbody></table>
+<h3>4.2 進数変換シミュレーター</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>8ビットの数値表現</strong>
+<small class="muted">各ビットをタップして、数値の変化を確認してください。</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">128</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^7</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">64</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^6</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">32</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^5</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">16</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^4</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">8</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^3</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">4</small>
+<div>
+<strong>1</strong>
+</div>
+<small class="muted">2^2</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">2</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^1</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">1</small>
+<div>
+<strong>0</strong>
+</div>
+<small class="muted">2^0</small>
+</div>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">2進数</small>
+<strong>10101100</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">10進数</small>
+<strong>172</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">16進数</small>
+<strong>0xAC</strong>
+</div>
+</div>
+<span>128 + 32 + 8 + 4 = 172</span>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+</div>
+<h3>4.3 なぜエンジニアは16進数を使うのか</h3>
+<p>2進数はコンピュータに適していますが、人間が読むには長すぎるという問題があります。</p>
+<p>16進数では、4ビットを1文字で表現できます。そのため、8ビット（1バイト）を16進数2文字で表現できます。</p>
+<div>
+<svg viewBox="0 0 320 132" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="8" y="5" width="34" height="35" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#2563eb"/>
+      <text x="25" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="46" y="5" width="34" height="35" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#2563eb"/>
+      <text x="63" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="84" y="5" width="34" height="35" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#2563eb"/>
+      <text x="101" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="122" y="5" width="34" height="35" rx="4" fill="#2563eb" fill-opacity=".15" stroke="#2563eb"/>
+      <text x="139" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="164" y="5" width="34" height="35" rx="4" fill="#0d9488" fill-opacity=".15" stroke="#0d9488"/>
+      <text x="181" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="202" y="5" width="34" height="35" rx="4" fill="#0d9488" fill-opacity=".15" stroke="#0d9488"/>
+      <text x="219" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="240" y="5" width="34" height="35" rx="4" fill="#0d9488" fill-opacity=".15" stroke="#0d9488"/>
+      <text x="257" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">0</text>
+    
+      <rect x="278" y="5" width="34" height="35" rx="4" fill="#0d9488" fill-opacity=".15" stroke="#0d9488"/>
+      <text x="295" y="28" font-size="17" font-weight="bold" text-anchor="middle" fill="currentColor">0</text>
+    
+    <path d="M8 48 V55 H156 V48 M82 55 V73 M164 48 V55 H312 V48 M238 55 V73" stroke="currentColor" stroke-opacity=".5" fill="none"/>
+    <rect x="40" y="75" width="84" height="42" rx="5" fill="#2563eb"/>
+    <rect x="196" y="75" width="84" height="42" rx="5" fill="#0d9488"/>
+    <text x="82" y="102" font-size="22" fill="white" text-anchor="middle">A</text>
+    <text x="238" y="102" font-size="22" fill="white" text-anchor="middle">C</text>
+  </svg>
+<strong>10101100 = 0xAC = 172</strong>
+<small class="muted">4ビットずつ区切ることで簡単に変換できる。</small>
+</div>
+<p>16進数は、メモリアドレス、バイナリファイル、ハッシュ値、CSSのカラーコードなどで広く利用されています。</p>
+<h3>4.4 実務例：CSSのカラーコード</h3>
+<p>フロントエンド開発でよく使用するカラーコードも16進数です。</p>
+<p>例えば、<code>#2563EB</code> は以下の3つの値を表現しています。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div></div>
+<div>
+<strong>#2563EB</strong>
+<small class="muted">RGB(37, 99, 235)</small>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<span>Red</span>
+<strong>25</strong>
+<small class="muted">37 / 255</small>
+<div>
+<div></div>
+</div>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>Green</span>
+<strong>63</strong>
+<small class="muted">99 / 255</small>
+<div>
+<div></div>
+</div>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<span>Blue</span>
+<strong>EB</strong>
+<small class="muted">235 / 255</small>
+<div>
+<div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>RGBカラー生成シミュレーター</strong>
+<div>
+<strong>#2563EB</strong>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>Red</span>
+<span>37 / 255</span>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>Green</span>
+<span>99 / 255</span>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>Blue</span>
+<span>235 / 255</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>rgb(37, 99, 235)</span>
+</div>
+</div>
+<p>RGBは各色8ビット、合計24ビットで表現される場合、次の色数を表現できます。</p>
+<p>\[</p>
+<p>256^3=16,777,216</p>
+<p>\]</p>
+<p>約1,677万色です。</p>
+<h3>4.5 JavaScriptで進数を変換する</h3>
+<pre><code>const value = 172;
 
+// 10進数 → 2進数
+console.log(value.toString(2));
+// &quot;10101100&quot;
+
+// 10進数 → 16進数
+console.log(value.toString(16));
+// &quot;ac&quot;
+
+// 16進数 → 10進数
+console.log(parseInt(&quot;AC&quot;, 16));
+// 172
+
+// 2進数 → 10進数
+console.log(parseInt(&quot;10101100&quot;, 2));
+// 172
+</code></pre>
+<p>数値リテラルとして直接記述することもできます。</p>
+<pre><code>console.log(0b10101100 === 172); // true
+console.log(0xAC === 172);       // true
+</code></pre><div data-simulation="bases"></div></section>
+<section id="section-05"><h2>5. 整数の表現と2の補数</h2><h3>5.1 ビット数によって表現できる範囲が決まる</h3>
+<p>1ビットでは2通り、2ビットでは4通り、8ビットでは256通りの状態を表現できます。</p>
+<p>nビットで表現できる状態数は次のとおりです。</p>
+<p>\[</p>
+<p>2^n</p>
+<p>\]</p>
+<table><thead><tr><th>ビット数</th><th>符号なし整数の範囲</th></tr></thead><tbody><tr><td>4 bit</td><td>0〜15</td></tr><tr><td>8 bit</td><td>0〜255</td></tr><tr><td>16 bit</td><td>0〜65,535</td></tr><tr><td>32 bit</td><td>0〜4,294,967,295</td></tr><tr><td>64 bit</td><td>0〜18,446,744,073,709,551,615</td></tr></tbody></table>
+<p>では、負の数はどのように表現するのでしょうか。</p>
+<h3>5.2 2の補数（Two's Complement）</h3>
+<p>現代のコンピュータでは、固定幅の符号付き整数を表現する方法として、2の補数が一般的に使用されています。</p>
+<p>8ビットの場合、最上位ビットの重みを-128として解釈します。</p>
+<div>
+<svg viewBox="0 0 340 112" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <text x="25" y="15" font-size="11" text-anchor="middle" fill="#dc2626">-128</text>
+      <rect x="7" y="25" width="36" height="40" rx="4" fill="#dc2626" fill-opacity=".12" stroke="#dc2626"/>
+      <text x="25" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+      <text x="66" y="15" font-size="11" text-anchor="middle" fill="currentColor">64</text>
+      <rect x="48" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="66" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+      <text x="107" y="15" font-size="11" text-anchor="middle" fill="currentColor">32</text>
+      <rect x="89" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="107" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+      <text x="148" y="15" font-size="11" text-anchor="middle" fill="currentColor">16</text>
+      <rect x="130" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="148" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+      <text x="189" y="15" font-size="11" text-anchor="middle" fill="currentColor">8</text>
+      <rect x="171" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="189" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+      <text x="230" y="15" font-size="11" text-anchor="middle" fill="currentColor">4</text>
+      <rect x="212" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="230" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">0</text>
+    
+      <text x="271" y="15" font-size="11" text-anchor="middle" fill="currentColor">2</text>
+      <rect x="253" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="271" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+      <text x="312" y="15" font-size="11" text-anchor="middle" fill="currentColor">1</text>
+      <rect x="294" y="25" width="36" height="40" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="312" y="51" font-size="18" text-anchor="middle" font-weight="bold" fill="currentColor">1</text>
+    
+    <text x="25" y="82" font-size="10" fill="#dc2626" text-anchor="middle">MSB</text>
+    <text x="170" y="104" font-size="12" fill="currentColor" text-anchor="middle">-128 + 64 + 32 + 16 + 8 + 2 + 1 = -5</text>
+  </svg>
+<small class="muted">11111011を符号付き8ビット整数として解釈すると-5になる。</small>
+</div>
+<p>正の5から負の5を作る場合は、すべてのビットを反転し、1を加えます。</p>
+<div>
+<small class="muted">① 正の5</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+</div>
+<div></div>
+<small class="muted">② ビットを反転</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+</div>
+<div></div>
+<small class="muted">③ 1を加える</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+</div>
+<strong>結果：-5</strong>
+</div>
+<p>2の補数を利用する利点は、正の数と負の数を同じ加算回路で扱いやすくなることです。</p>
+<p>例えば、5と-5を加算します。</p>
+<pre><code>  00000101    5
++ 11111011   -5
+-----------
+ 100000000
+</code></pre>
+<p>8ビットからあふれた最上位の桁を除くと、結果は<code>00000000</code>になります。</p>
+<h3>5.3 符号付き・符号なし整数の違い</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>同じビット列を異なる型で解釈する</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+<div>
+<strong>1</strong>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">符号なし（uint8）</small>
+<strong>255</strong>
+<small class="muted">範囲：0〜255</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">符号付き（int8）</small>
+<strong>-1</strong>
+<small class="muted">範囲：-128〜127</small>
+</div>
+</div>
+</div>
+</div>
+<h3>5.4 整数オーバーフロー</h3>
+<p>固定幅の整数で表現可能な範囲を超えると、オーバーフローが発生します。</p>
+<p>JavaScriptではTypedArrayを利用して、この現象を確認できます。</p>
+<pre><code>const unsigned = new Uint8Array(1);
+
+unsigned[0] = 255;
+console.log(unsigned[0]); // 255
+
+unsigned[0] += 1;
+console.log(unsigned[0]); // 0
+</code></pre>
+<p>符号付き整数の場合は次のようになります。</p>
+<pre><code>const signed = new Int8Array(1);
+
+signed[0] = 127;
+signed[0] += 1;
+
+console.log(signed[0]); // -128
+</code></pre>
+<p>通常のJavaScriptの<code>Number</code>は8ビット整数ではないため、255に1を加えても0にはなりません。</p>
+<p>オーバーフローの挙動は、言語やデータ型によって異なります。</p></section>
+<section id="section-06"><h2>6. 浮動小数点数と計算誤差</h2><h3>6.1 なぜ浮動小数点数が必要なのか</h3>
+<p>整数だけでは、0.5や3.14159といった小数を表現できません。</p>
+<p>また、極端に大きな数値や小さな数値を効率的に表現する必要もあります。</p>
+<p>そこで、科学的記数法に似た方法で数値を表現する浮動小数点数（Floating-point Number）が利用されます。</p>
+<p>10進数の科学的記数法では、例えば次のように表現します。</p>
+<p>\[</p>
+<p>12345=1.2345\times10^4</p>
+<p>\]</p>
+<p>浮動小数点数では、この考え方を2進数に適用します。</p>
+<h3>6.2 IEEE 754とJavaScript</h3>
+<p>JavaScriptの<code>Number</code>は、IEEE 754の倍精度浮動小数点数（binary64）です。</p>
+<p>64ビットを以下の3つの領域に分けて使用します。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>IEEE 754 binary64の内部構造</strong>
+<svg viewBox="0 0 340 116" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="5" y="29" width="17" height="43" rx="3" fill="#dc2626"/>
+    <rect x="25" y="29" width="77" height="43" rx="3" fill="#d97706"/>
+    <rect x="105" y="29" width="230" height="43" rx="3" fill="#2563eb"/>
+    <text x="13.5" y="55" font-size="11" fill="white" text-anchor="middle">S</text>
+    <text x="63.5" y="48" font-size="11" fill="white" text-anchor="middle">指数部</text>
+    <text x="63.5" y="62" font-size="10" fill="white" text-anchor="middle">11 bit</text>
+    <text x="220" y="48" font-size="12" fill="white" text-anchor="middle">仮数部（fraction）</text>
+    <text x="220" y="63" font-size="11" fill="white" text-anchor="middle">52 bit</text>
+    <path d="M13.5 29 V13 H39" stroke="#dc2626" fill="none"/>
+    <text x="43" y="16" font-size="10" fill="#dc2626">符号 1 bit</text>
+    <text x="5" y="86" font-size="9" fill="currentColor">63</text>
+    <text x="25" y="86" font-size="9" fill="currentColor">62</text>
+    <text x="91" y="86" font-size="9" fill="currentColor">52</text>
+    <text x="105" y="86" font-size="9" fill="currentColor">51</text>
+    <text x="329" y="86" font-size="9" fill="currentColor">0</text>
+    <text x="170" y="108" font-size="11" fill="currentColor" text-anchor="middle">合計64ビット</text>
+  </svg>
+<small class="muted">領域を見やすくするため、図の幅は実際のビット数に厳密には比例していません。</small>
+<table>
+<tr>
+<td>符号部</td>
+<td>正負を表現する</td>
+</tr>
+<tr>
+<td>指数部</td>
+<td>数値のスケールを表現する</td>
+</tr>
+<tr>
+<td>仮数部</td>
+<td>有効数字に関わる部分を表現する</td>
+</tr>
+</table>
+</div>
+<p>正規化された有限の数値は、概念的に次の式で表現されます。</p>
+<p>\[</p>
+<p>(-1)^s\times(1.f)_2\times2^</p>
+<p>\]</p>
+<p>指数部が特殊な値の場合は、ゼロ、非正規化数、Infinity、NaNなどを表現します。</p>
+<p>ここで重要なのは、<strong>有限のビット数で無限に存在する実数をすべて正確に表現することはできない</strong>という点です。</p>
+<h3>6.3 なぜ0.1 + 0.2が0.3にならないのか</h3>
+<p>JavaScriptで以下のコードを実行してみましょう。</p>
+<pre><code>console.log(0.1 + 0.2);
+// 0.30000000000000004
+
+console.log(0.1 + 0.2 === 0.3);
+// false
+</code></pre>
+<p>2進数では、小数点以下の各桁は次の値を表します。</p>
+<table><thead><tr><th>小数点以下の桁</th><th>10進数での値</th></tr></thead><tbody><tr><td>1桁目</td><td>1/2 = 0.5</td></tr><tr><td>2桁目</td><td>1/4 = 0.25</td></tr><tr><td>3桁目</td><td>1/8 = 0.125</td></tr><tr><td>4桁目</td><td>1/16 = 0.0625</td></tr><tr><td>5桁目</td><td>1/32 = 0.03125</td></tr></tbody></table>
+<p>例えば、0.625は有限桁の2進数で正確に表現できます。</p>
+<p>\[</p>
+<p>0.101_2=0.5+0.125=0.625</p>
+<p>\]</p>
+<p>しかし、10進数の0.1は、2進数では循環小数になります。</p>
+<div>
+<small class="muted">10進数の0.1を2進数で表現する</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<strong>0.</strong>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<span>…</span>
+</div>
+<small class="muted">0011のパターンが無限に繰り返される。</small>
+<hr>
+<div>
+<p><strong>実際に保持される値（概算）</strong></p>
+<span>0.10000000000000000555...</span>
+<p>有限のビット数に収めるため、最も近い表現可能な値に丸められる。</p>
+</div>
+</div>
+<p>10進数で1/3を有限桁では正確に表現できないのと同様です。</p>
+<h3>6.4 浮動小数点数の精度を確認する</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>JavaScript浮動小数点数計算機</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+</div>
+<strong>+</strong>
+<div>
+</div>
+</div>
+<div>
+<small class="muted">JavaScriptの計算結果</small>
+<strong>0.30000000000000004</strong>
+<small class="muted">有効数字17桁で表示</small>
+<span>0.30000000000000004</span>
+</div>
+<small class="muted">計算例</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+</div>
+<h3>6.5 安全に表現できる整数の範囲</h3>
+<p>JavaScriptの<code>Number</code>は64ビットですが、64ビットすべてを整数の表現に使用しているわけではありません。</p>
+<p>すべての整数を正確に表現できる安全な範囲は、次のとおりです。</p>
+<p>\[</p>
+<p>-(2^53-1)\leq n\leq2^53-1</p>
+<p>\]</p>
+<pre><code>console.log(Number.MAX_SAFE_INTEGER);
+// 9007199254740991
+
+const a = 9007199254740992;
+const b = 9007199254740993;
+
+console.log(a === b);
+// true
+</code></pre>
+<p>異なる整数が同じ値として扱われてしまいます。</p>
+<p>これは、大きなIDを扱うWebアプリケーションで深刻な問題になる可能性があります。</p>
+<h3>6.6 BigInt</h3>
+<p>JavaScriptでは、より大きな整数を正確に扱うために<code>BigInt</code>を利用できます。</p>
+<pre><code>const a = 9007199254740992n;
+const b = 9007199254740993n;
+
+console.log(a === b); // false
+console.log(a + 1n); // 9007199254740993n
+</code></pre>
+<table><thead><tr><th>比較項目</th><th>Number</th><th>BigInt</th></tr></thead><tbody><tr><td>整数</td><td>安全な整数範囲に制限</td><td>大きな整数を正確に表現可能</td></tr><tr><td>小数</td><td>対応</td><td>非対応</td></tr><tr><td>型</td><td><code>number</code></td><td><code>bigint</code></td></tr><tr><td>JSON標準シリアライズ</td><td>対応</td><td>そのままでは非対応</td></tr><tr><td>主な用途</td><td>一般的な数値計算</td><td>巨大な整数・IDなど</td></tr></tbody></table>
+<code>BigInt</code>は任意精度整数ですが、実際に扱える桁数はメモリや実装上の制約を受けます。<div data-simulation="rounding"></div></section>
+<section id="section-07"><h2>7. 文字コードが生まれた背景</h2><p>コンピュータが理解できるのはビット列です。そのため、文字を扱うには、文字と数値を対応付ける規則が必要になります。</p>
+<h3>7.1 ASCII</h3>
+<p>ASCII（American Standard Code for Information Interchange）は、英数字や記号、制御文字などを7ビットで表現する文字コードです。</p>
+<table><thead><tr><th>文字</th><th>10進数</th><th>16進数</th><th>2進数（8ビット表示）</th></tr></thead><tbody><tr><td>A</td><td>65</td><td>41</td><td>01000001</td></tr><tr><td>B</td><td>66</td><td>42</td><td>01000010</td></tr><tr><td>a</td><td>97</td><td>61</td><td>01100001</td></tr><tr><td>0</td><td>48</td><td>30</td><td>00110000</td></tr><tr><td>空白</td><td>32</td><td>20</td><td>00100000</td></tr></tbody></table>
+<p>ASCIIは128種類のコードを持ちますが、日本語や中国語などを表現できません。</p>
+<h3>7.2 各国独自の文字コード</h3>
+<p>世界中でコンピュータが普及するにつれて、各言語に対応する文字コードが必要になりました。</p>
+<p>日本ではShift_JISやEUC-JPなどが広く利用されてきました。</p>
+<p>しかし、異なる文字コードを使用するシステム間でデータを交換すると、同じバイト列を異なる文字として解釈してしまう問題が発生します。</p>
+<p>これが文字化けの代表的な原因です。</p>
+<h3>7.3 Unicodeの登場</h3>
+<p>Unicodeは、世界中の文字や記号を統一的に扱うための標準規格です。</p>
+<p>文字などに対してコードポイント（Code Point）と呼ばれる識別番号を割り当てます。</p>
+<table><thead><tr><th>文字</th><th>Unicodeコードポイント</th></tr></thead><tbody><tr><td>A</td><td>U+0041</td></tr><tr><td>あ</td><td>U+3042</td></tr><tr><td>日</td><td>U+65E5</td></tr><tr><td>本</td><td>U+672C</td></tr><tr><td>😀</td><td>U+1F600</td></tr><tr><td>❤️のハート部分</td><td>U+2764</td></tr></tbody></table>
+<p>Unicodeは単なる文字の一覧ではなく、文字の属性、正規化、文字の組み合わせなどに関する仕様も定義しています。</p></section>
+<section id="section-08"><h2>8. UnicodeとUTF-8の違い</h2><p>UnicodeとUTF-8は同じものではありません。</p>
+<ul>
+<li>Unicode：文字に対応するコードポイントなどを定義する標準。</li>
+<li>UTF-8：Unicodeのコードポイントをバイト列に変換する符号化方式。</li>
+</ul>
+<p>この違いは非常に重要です。</p>
+<div>
+<svg viewBox="0 0 340 234" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="85" y="4" width="170" height="46" rx="6" fill="#64748b" fill-opacity=".09" stroke="#94a3b8"/>
+    <text x="170" y="23" font-size="11" fill="currentColor" text-anchor="middle">文字</text>
+    <text x="170" y="42" font-size="20" font-weight="bold" fill="currentColor" text-anchor="middle">あ</text>
+    <path d="M170 50 V72 l-4 -5 m4 5 l4 -5" stroke="currentColor" opacity=".5" fill="none"/>
+    <rect x="85" y="74" width="170" height="50" rx="6" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+    <text x="170" y="93" font-size="11" fill="currentColor" text-anchor="middle">Unicodeコードポイント</text>
+    <text x="170" y="113" font-size="17" font-weight="bold" fill="currentColor" text-anchor="middle">U+3042</text>
+    <path d="M170 124 V145 H80 V167 M170 145 H260 V167" stroke="currentColor" opacity=".5" fill="none"/>
+    <text x="80" y="160" font-size="11" fill="currentColor" text-anchor="middle">UTF-8</text>
+    <text x="260" y="160" font-size="11" fill="currentColor" text-anchor="middle">UTF-16BE</text>
+    <rect x="5" y="170" width="150" height="46" rx="6" fill="#0d9488" fill-opacity=".1" stroke="#0d9488"/>
+    <rect x="185" y="170" width="150" height="46" rx="6" fill="#0d9488" fill-opacity=".1" stroke="#0d9488"/>
+    <text x="80" y="189" font-size="15" font-weight="bold" fill="currentColor" text-anchor="middle">E3 81 82</text>
+    <text x="80" y="205" font-size="10" fill="currentColor" text-anchor="middle">3バイト</text>
+    <text x="260" y="189" font-size="15" font-weight="bold" fill="currentColor" text-anchor="middle">30 42</text>
+    <text x="260" y="205" font-size="10" fill="currentColor" text-anchor="middle">2バイト</text>
+  </svg>
+<small class="muted">同じ文字でも、符号化方式によってバイト列が異なる。</small>
+</div>
+<h3>8.1 UTF-8の特徴</h3>
+<p>UTF-8は、1つのUnicodeスカラー値を1〜4バイトで表現する可変長の符号化方式です。</p>
+<table><thead><tr><th>コードポイントの範囲</th><th>バイト数</th><th>ビット構造</th></tr></thead><tbody><tr><td>U+0000〜U+007F</td><td>1</td><td><code>0xxxxxxx</code></td></tr><tr><td>U+0080〜U+07FF</td><td>2</td><td><code>110xxxxx 10xxxxxx</code></td></tr><tr><td>U+0800〜U+FFFF</td><td>3</td><td><code>1110xxxx 10xxxxxx 10xxxxxx</code></td></tr><tr><td>U+10000〜U+10FFFF</td><td>4</td><td><code>11110xxx 10xxxxxx 10xxxxxx 10xxxxxx</code></td></tr></tbody></table>
+<p>※サロゲート用のコードポイントなど、UTF-8で有効な文字として符号化できない範囲もあります。</p>
+<p>UTF-8の重要な特徴は、ASCIIとの互換性です。ASCIIの範囲に含まれる文字は、UTF-8でも同じ1バイトで表現されます。</p>
+<h3>8.2 UTF-8の内部構造</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>文字によるUTF-8のバイト数の違い</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>A</strong>
+</div>
+<div>
+<small class="muted">U+0041</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>41</span>
+</div>
+</div>
+</div>
+<span>1 B</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>é</strong>
+</div>
+<div>
+<small class="muted">U+00E9</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>C3</span>
+</div>
+<div>
+<span>A9</span>
+</div>
+</div>
+</div>
+<span>2 B</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>あ</strong>
+</div>
+<div>
+<small class="muted">U+3042</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>E3</span>
+</div>
+<div>
+<span>81</span>
+</div>
+<div>
+<span>82</span>
+</div>
+</div>
+</div>
+<span>3 B</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>😀</strong>
+</div>
+<div>
+<small class="muted">U+1F600</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>F0</span>
+</div>
+<div>
+<span>9F</span>
+</div>
+<div>
+<span>98</span>
+</div>
+<div>
+<span>80</span>
+</div>
+</div>
+</div>
+<span>4 B</span>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted"><span>●</span> 先頭バイト</small>
+<small class="muted"><span>●</span> 継続バイト</small>
+</div>
+</div>
+<p>先頭バイトのビットパターンから、何バイトで1つのコードポイントを表現しているのかを判別できます。</p>
+<p>例えば「あ」の場合、UTF-8では以下の3バイトです。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div><span>E3</span></div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>1</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div><span>81</span></div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div><span>82</span></div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>0</span>
+</div>
+<div>
+<span>1</span>
+</div>
+<div>
+<span>0</span>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted"><span>●</span> バイト構造の識別部分</small>
+<small class="muted"><span>●</span> コードポイントの情報</small>
+</div>
+</div>
+<p>UTF-8は単にUnicodeの番号をそのままバイト列にしたものではなく、可変長で扱うための規則を持っています。</p>
+<h3>8.3 UTF-16との比較</h3>
+<p>UTF-16では、16ビットのコードユニットを1個または2個使用してUnicodeスカラー値を表現します。</p>
+<table><thead><tr><th>比較項目</th><th>UTF-8</th><th>UTF-16</th></tr></thead><tbody><tr><td>基本単位</td><td>8ビット</td><td>16ビット</td></tr><tr><td>1コードポイント</td><td>1〜4バイト</td><td>2または4バイト</td></tr><tr><td>ASCIIとのバイト互換性</td><td>あり</td><td>なし</td></tr><tr><td>英数字の容量</td><td>1バイト</td><td>2バイト</td></tr><tr><td>多くの日本語文字</td><td>3バイト</td><td>2バイト</td></tr><tr><td>多くの絵文字</td><td>4バイト</td><td>4バイト</td></tr><tr><td>主な用途</td><td>Web・ファイル・通信</td><td>言語処理系・一部OS APIなど</td></tr></tbody></table>
+<p>JavaScriptの文字列は、仕様上、UTF-16コードユニットの列として扱われます。</p>
+<p>ただし、JavaScriptエンジンが内部メモリで必ずすべての文字を2バイトずつ保存しているという意味ではありません。実際のメモリ表現はエンジンによって最適化される場合があります。</p></section>
+<section id="section-09"><h2>9. JavaScriptの文字列と文字数の落とし穴</h2><p>フロントエンドエンジニアとして、特に重要な内容です。</p>
+<h3>9.1 String.lengthは何を数えているのか</h3>
+<pre><code>console.log(&quot;A&quot;.length);  // 1
+console.log(&quot;あ&quot;.length); // 1
+console.log(&quot;😀&quot;.length); // 2
+</code></pre>
+<p>絵文字は画面上では1文字に見えますが、<code>length</code>は2を返します。</p>
+<p>これは、JavaScriptの<code>String.length</code>が、見た目の文字数ではなくUTF-16コードユニットの数を返すためです。</p>
+<h3>9.2 サロゲートペア</h3>
+<p>UTF-16では、U+10000以上のUnicodeスカラー値を表現するために、2つのコードユニットを組み合わせます。</p>
+<p>これをサロゲートペア（Surrogate Pair）と呼びます。</p>
+<div>
+<strong>😀</strong>
+<small class="muted">U+1F600</small>
+<svg viewBox="0 0 320 30" width="100%" role="img" style="max-width:100%;height:auto">
+    <path d="M160 0 V12 H80 V29 M160 12 H240 V29" stroke="currentColor" stroke-opacity=".5" fill="none"/>
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">上位サロゲート</small>
+<strong>D83D</strong>
+<small class="muted">16ビット</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">下位サロゲート</small>
+<strong>DE00</strong>
+<small class="muted">16ビット</small>
+</div>
+</div>
+</div>
+<small class="muted">1コードポイント = 2コードユニット</small>
+</div>
+<pre><code>const emoji = &quot;😀&quot;;
+
+console.log(emoji.charCodeAt(0).toString(16));
+// &quot;d83d&quot;
+
+console.log(emoji.charCodeAt(1).toString(16));
+// &quot;de00&quot;
+
+console.log(emoji.codePointAt(0).toString(16));
+// &quot;1f600&quot;
+</code></pre>
+<code>charCodeAt()</code>はコードユニットを取得し、<code>codePointAt()</code>は指定位置からコードポイントを取得します。
+<h3>9.3 コードポイント数と見た目の文字数も異なる</h3>
+<p>スプレッド構文を使用すると、サロゲートペアを分断せずにコードポイント単位で文字列を展開できます。</p>
+<pre><code>console.log([...&quot;😀&quot;].length);
+// 1
+</code></pre>
+<p>しかし、これでもすべての文字数問題を解決できるわけではありません。</p>
+<pre><code>console.log([...&quot;🇯🇵&quot;].length);
+// 2
+
+console.log([...&quot;👨‍👩‍👧‍👦&quot;].length);
+// 7
+</code></pre>
+<p>国旗や家族の絵文字は、複数のコードポイントを組み合わせて表現しています。</p>
+<p>人間が1文字として認識する単位に近いものを、書記素クラスタ（Grapheme Cluster）と呼びます。</p>
+<h3>9.4 文字数・バイト数比較</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>文字列の内部表現を確認する</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">UTF-16単位数</small>
+<strong>7</strong>
+<small class="muted">.length</small>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">コードポイント数</small>
+<strong>6</strong>
+<small class="muted">[...str].length</small>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">UTF-8バイト数</small>
+<strong>19</strong>
+</div>
+</div>
+<hr>
+<small class="muted">コードポイントの内訳（先頭30個まで）</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<strong>こ</strong>
+<small class="muted">U+3053</small>
+</div>
+<div>
+<strong>ん</strong>
+<small class="muted">U+3093</small>
+</div>
+<div>
+<strong>に</strong>
+<small class="muted">U+306B</small>
+</div>
+<div>
+<strong>ち</strong>
+<small class="muted">U+3061</small>
+</div>
+<div>
+<strong>は</strong>
+<small class="muted">U+306F</small>
+</div>
+<div>
+<strong>😀</strong>
+<small class="muted">U+1F600</small>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+<hr>
+<table>
+<tr>
+<td><small class="muted">文字</small></td>
+<td><small class="muted">UTF-16</small></td>
+<td><small class="muted">コードポイント</small></td>
+<td><small class="muted">書記素</small></td>
+<td><small class="muted">UTF-8 (B)</small></td>
+</tr>
+<tr>
+<td><span>A</span></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td><span>あ</span></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>3</td>
+</tr>
+<tr>
+<td><span>😀</span></td>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+</tr>
+<tr>
+<td><span>🇯🇵</span></td>
+<td>4</td>
+<td>2</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr>
+<td><span>👨‍👩‍👧‍👦</span></td>
+<td>11</td>
+<td>7</td>
+<td>1</td>
+<td>25</td>
+</tr>
+<tr>
+<td><span>é</span></td>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>3</td>
+</tr>
+</table>
+</div>
+<h3>9.5 Intl.Segmenterで文字数を取得する</h3>
+<p>ユーザーが認識する文字数に近い単位でカウントするには、<code>Intl.Segmenter</code>を利用できます。</p>
+<pre><code>const segmenter = new Intl.Segmenter(&quot;ja&quot;, {
+  granularity: &quot;grapheme&quot;,
+});
+
+function countCharacters(text: string): number {
+  return [...segmenter.segment(text)].length;
+}
+
+console.log(countCharacters(&quot;😀&quot;));
+// 1
+
+console.log(countCharacters(&quot;🇯🇵&quot;));
+// 1
+
+console.log(countCharacters(&quot;👨‍👩‍👧‍👦&quot;));
+// 1
+</code></pre>
+<p>対応するブラウザやNode.jsのバージョンを確認して使用してください。</p>
+<p>ユーザー名の文字数制限、SNSの投稿文字数、入力フォーム、絵文字を含むテキストの切り詰めなどに応用できます。</p><div data-simulation="unicode"></div></section>
+<section id="section-10"><h2>10. 文字化けが発生する仕組み</h2><p>文字化けは、主にエンコード時とデコード時の規則が一致しないことで発生します。</p>
+<div>
+<svg viewBox="0 0 340 250" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="95" y="5" width="150" height="39" rx="6" fill="#64748b" fill-opacity=".09" stroke="#94a3b8"/>
+    <text x="170" y="29" font-size="16" font-weight="bold" text-anchor="middle" fill="currentColor">こんにちは</text>
+    <path d="M170 44 V69" stroke="currentColor" opacity=".5"/>
+    <text x="180" y="60" font-size="10" fill="currentColor">UTF-8でエンコード</text>
+    <rect x="15" y="71" width="310" height="53" rx="6" fill="#2563eb" fill-opacity=".1" stroke="#2563eb"/>
+    <text x="170" y="92" font-size="10" fill="currentColor" text-anchor="middle">E3 81 93 E3 82 93 E3 81 AB</text>
+    <text x="170" y="109" font-size="10" fill="currentColor" text-anchor="middle">E3 81 A1 E3 81 AF</text>
+    <path d="M170 124 V145 H82 V179 M170 145 H258 V179" stroke="currentColor" opacity=".5" fill="none"/>
+    <text x="82" y="163" font-size="10" fill="#16a34a" text-anchor="middle">UTF-8でデコード</text>
+    <text x="258" y="163" font-size="10" fill="#dc2626" text-anchor="middle">別の文字コードで解釈</text>
+    <rect x="5" y="181" width="155" height="48" rx="6" fill="#16a34a" fill-opacity=".08" stroke="#16a34a"/>
+    <rect x="180" y="181" width="155" height="48" rx="6" fill="#dc2626" fill-opacity=".08" stroke="#dc2626"/>
+    <text x="82" y="202" font-size="15" fill="currentColor" text-anchor="middle">こんにちは</text>
+    <text x="82" y="218" font-size="10" fill="#16a34a" text-anchor="middle">正常</text>
+    <text x="258" y="202" font-size="14" fill="currentColor" text-anchor="middle">縺薙ｓ縺ｫ…</text>
+    <text x="258" y="218" font-size="10" fill="#dc2626" text-anchor="middle">文字化けの例</text>
+  </svg>
+</div>
+<h3>10.1 エンコードとデコード</h3>
+<p>エンコード（Encode）は、文字などの情報を規則に従ってバイト列へ変換する処理です。</p>
+<p>デコード（Decode）は、そのバイト列を規則に従って元の情報へ変換する処理です。</p>
+<p>JavaScriptでは、<code>TextEncoder</code>と<code>TextDecoder</code>を利用できます。</p>
+<pre><code>const encoder = new TextEncoder();
+
+const bytes = encoder.encode(&quot;あ&quot;);
+
+console.log(bytes);
+// Uint8Array(3) [227, 129, 130]
+
+const decoder = new TextDecoder(&quot;utf-8&quot;);
+
+console.log(decoder.decode(bytes));
+// &quot;あ&quot;
+</code></pre>
+<p>16進数で確認する場合は次のとおりです。</p>
+<pre><code>console.log(
+  [...bytes]
+    .map(b =&gt; b.toString(16).padStart(2, &quot;0&quot;))
+    .join(&quot; &quot;)
+);
+
+// &quot;e3 81 82&quot;
+</code></pre>
+<h3>10.2 文字化けを再現する</h3>
+<pre><code>const bytes = new TextEncoder().encode(&quot;こんにちは&quot;);
+
+console.log(
+  new TextDecoder(&quot;utf-8&quot;).decode(bytes)
+);
+// 正常な文字列
+
+console.log(
+  new TextDecoder(&quot;shift_jis&quot;).decode(bytes)
+);
+// 文字化けした文字列
+</code></pre>
+<p>この例は、Shift_JISのデコーダに対応する実行環境で検証できます。</p>
+<p>文字化けの原因を調査する際には、画面上の文字だけでなく、元のバイト列とエンコード・デコードの設定を確認することが重要です。</p></section>
+<section id="section-11"><h2>11. Unicode正規化</h2><h3>11.1 見た目が同じでも異なる文字列</h3>
+<p>次の2つの文字列を考えてみましょう。</p>
+<pre><code>const a = &quot;\u00E9&quot;;
+const b = &quot;e\u0301&quot;;
+
+console.log(a); // é
+console.log(b); // é
+
+console.log(a === b);
+// false
+</code></pre>
+<p>見た目は同じですが、内部表現が異なります。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<strong>é</strong>
+<small class="muted">合成済みの文字</small>
+<div>
+<p>U+00E9</p>
+</div>
+<small class="muted">1コードポイント</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<strong>é</strong>
+<small class="muted">文字と結合記号</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div><span>U+0065</span></div>
+<div><span>U+0301</span></div>
+</div>
+<small class="muted">2コードポイント</small>
+</div>
+</div>
+</div>
+<small class="muted">視覚的には同じでも、コードポイント列が異なる。</small>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<small class="muted">正規化前</small>
+<strong>a !== b</strong>
+</div>
+<div>
+<small class="muted">NFC正規化後</small>
+<strong>a === b</strong>
+</div>
+</div>
+</div>
+<p>日本語でも同様の問題が発生します。「が」は合成済みの文字としても、「か」と結合用の濁点を組み合わせても表現できます。</p>
+<h3>11.2 normalize()による正規化</h3>
+<pre><code>const a = &quot;\u00E9&quot;;
+const b = &quot;e\u0301&quot;;
+
+console.log(
+  a.normalize(&quot;NFC&quot;) === b.normalize(&quot;NFC&quot;)
+);
+
+// true
+</code></pre>
+<p>Unicode正規化には4つの主要な形式があります。</p>
+<table><thead><tr><th>形式</th><th>特徴</th></tr></thead><tbody><tr><td>NFC</td><td>正準分解した後、可能な限り合成する</td></tr><tr><td>NFD</td><td>正準分解する</td></tr><tr><td>NFKC</td><td>互換分解した後、可能な限り合成する</td></tr><tr><td>NFKD</td><td>互換分解する</td></tr></tbody></table>
+<p>例えばNFKCでは、一部の全角文字や互換文字を共通の表現へ変換できます。</p>
+<pre><code>console.log(&quot;ＡＢＣ１２３&quot;.normalize(&quot;NFKC&quot;));
+// &quot;ABC123&quot;
+
+console.log(&quot;①②③&quot;.normalize(&quot;NFKC&quot;));
+// &quot;123&quot;
+</code></pre>
+<p>検索機能では有効ですが、ユーザーが入力した原文をそのまま保持する必要がある場合には注意が必要です。</p>
+<p>正規化は、すべての見た目が似た文字を同一にする処理でもありません。</p></section>
+<section id="section-12"><h2>12. 実務への応用</h2><h3>12.1 金額計算における浮動小数点数の注意点</h3>
+<p>ECサイトや家計管理アプリでは、金額計算の誤差が問題になります。</p>
+<pre><code>const price = 0.1;
+const shipping = 0.2;
+
+const total = price + shipping;
+
+// 0.30000000000000004
+</code></pre>
+<p>金額を扱う場合、可能であれば最小通貨単位の整数で管理します。</p>
+<pre><code>// セント単位で保持する例
+const priceInCents = 10;
+const shippingInCents = 20;
+
+const totalInCents =
+  priceInCents + shippingInCents;
+
+console.log(totalInCents);
+// 30
+</code></pre>
+<p>日本円であれば、円単位の整数で管理できるケースが多くあります。</p>
+<p>ただし、消費税、為替、利息、割引などの計算では、丸めのタイミングや規則を明確に設計する必要があります。</p>
+<p>複雑な小数演算が必要な場合は、decimal.jsなどの10進演算ライブラリも選択肢になります。</p>
+<h3>12.2 浮動小数点数を比較する</h3>
+<p>計測値などの近似値を比較する場合は、完全一致ではなく許容誤差を利用することがあります。</p>
+<pre><code>function approximatelyEqual(
+  a: number,
+  b: number,
+  absTolerance = 1e-12,
+  relTolerance = 1e-9
+): boolean {
+  if (a === b) return true;
+
+  if (!Number.isFinite(a) ||
+      !Number.isFinite(b)) {
+    return false;
+  }
+
+  return Math.abs(a - b) &lt;= Math.max(
+    absTolerance,
+    relTolerance * Math.max(
+      Math.abs(a),
+      Math.abs(b)
+    )
+  );
+}
+
+console.log(
+  approximatelyEqual(0.1 + 0.2, 0.3)
+);
+// true
+</code></pre>
+<code>Number.EPSILON</code>は1付近での浮動小数点数の間隔を示す値です。あらゆる数値の比較にそのまま適用できる万能な許容誤差ではありません。
+<p>許容誤差は、扱うデータのスケールや業務要件に合わせて決定します。</p>
+<h3>12.3 APIから取得する大きなID</h3>
+<p>バックエンドが64ビット整数のIDを返す場合、JavaScriptの安全な整数範囲を超える可能性があります。</p>
+<pre><code>{
+  &quot;id&quot;: 9007199254740993,
+  &quot;name&quot;: &quot;sample&quot;
+}
+</code></pre>
+<p>このJSONを通常の<code>JSON.parse()</code>で読み込むと、IDの精度が失われます。</p>
+<pre><code>const data = JSON.parse(
+  '{&quot;id&quot;:9007199254740993}'
+);
+
+console.log(data.id);
+// 9007199254740992
+</code></pre>
+<p>対策として、APIの契約上、IDを文字列として扱う方法があります。</p>
+<pre><code>{
+  &quot;id&quot;: &quot;9007199254740993&quot;,
+  &quot;name&quot;: &quot;sample&quot;
+}
+</code></pre>
+<pre><code>type User = {
+  id: string;
+  name: string;
+};
+</code></pre>
+<p>IDは通常、加算や減算をする対象ではなく、識別するための値です。そのため、文字列として扱うことには合理性があります。</p>
+<h3>12.4 KurashiMapへの応用</h3>
+<p>自治体の統計データを扱うサービスでは、文字コードや数値表現に関する問題が複数発生する可能性があります。</p>
+<table><thead><tr><th>想定される問題</th><th>対応方法</th></tr></thead><tbody><tr><td>行政機関のCSVが文字化けする</td><td>元の文字コードを確認してデコードする</td></tr><tr><td>全角・半角の違いで検索できない</td><td>検索用データを正規化する</td></tr><tr><td>割合の計算結果に誤差が出る</td><td>計算精度と表示時の丸めを分離する</td></tr><tr><td>自治体コードの先頭の0が消える</td><td>識別コードを文字列で保持する</td></tr><tr><td>日本語を含むデータ容量が大きい</td><td>UTF-8のバイト数で計測する</td></tr><tr><td>自治体名の表記揺れ</td><td>正規化と個別の表記揺れ対策を行う</td></tr></tbody></table>
+<p>特に、自治体コードや郵便番号などは数値のように見えても、識別子として扱うべきデータです。</p>
+<pre><code>// 先頭の0を失う可能性がある
+const municipalityCode = Number(&quot;01100&quot;);
+
+// 識別子として保持
+const municipalityCodeString = &quot;01100&quot;;
+</code></pre>
+<p>データ型の選択は、見た目ではなく、そのデータが持つ意味に基づいて行います。</p>
+<h3>12.5 AI生成コードのレビュー</h3>
+<p>AIが以下のコードを生成したとします。</p>
+<pre><code>function truncateName(name: string): string {
+  return name.slice(0, 10);
+}
+</code></pre>
+<p>このコードはUTF-16コードユニット単位で文字列を切り詰めるため、絵文字のサロゲートペアを途中で分断する可能性があります。</p>
+<p>ユーザーが認識する文字単位で切り詰めるなら、次のような実装が考えられます。</p>
+<pre><code>const segmenter = new Intl.Segmenter(&quot;ja&quot;, {
+  granularity: &quot;grapheme&quot;,
+});
+
+function truncateName(
+  name: string,
+  maxLength = 10
+): string {
+  return [...segmenter.segment(name)]
+    .slice(0, maxLength)
+    .map(item =&gt; item.segment)
+    .join(&quot;&quot;);
+}
+</code></pre>
+<p>コードが英数字で正常に動作するだけでは、世界中の文字を扱うアプリケーションとして十分とは限りません。</p>
+<p>レビューでは、Unicode、境界値、絵文字、結合文字なども考慮します。</p></section>
+<section id="section-13"><h2>13. ハンズオン：Macでデータの内部表現を確認する</h2><h3>実習① ファイルを16進数で表示する</h3>
+<p>Macのターミナルで以下を実行してください。</p>
+<pre><code>printf 'ABC' | xxd -g 1
+</code></pre>
+<p>出力例：</p>
+<pre><code>00000000: 41 42 43  ABC
+</code></pre>
+<p>続いて日本語を確認します。</p>
+<pre><code>printf 'あいう' | xxd -g 1
+</code></pre>
+<p>UTF-8環境での出力例：</p>
+<pre><code>00000000: e3 81 82 e3 81 84 e3 81 86
+</code></pre>
+<p>英数字は1文字1バイト、日本語の「あいう」は各3バイトで表現されていることを確認できます。</p>
+<h3>実習② 文字数とバイト数を確認する</h3>
+<pre><code>printf 'こんにちは' | wc -c
+</code></pre>
+<p>UTF-8環境では15バイトです。</p>
+<pre><code>printf 'こんにちは' | wc -m
+</code></pre>
+<p>UTF-8対応のロケールでは5文字と表示されます。ただし、<code>wc -m</code>が数える単位は、人間が認識する書記素クラスタとは限りません。</p>
+<h3>実習③ 文字コードを変換する</h3>
+<pre><code>printf 'こんにちは' \
+  | iconv -f UTF-8 -t SHIFT_JIS \
+  | xxd -g 1
+</code></pre>
+<p>UTF-8からShift_JISへ変換した際に、バイト列がどのように変化するのか確認しましょう。</p>
+<h3>実習④ Node.jsで浮動小数点数の内部表現を確認する</h3>
+<pre><code>const buffer = new ArrayBuffer(8);
+const view = new DataView(buffer);
+
+view.setFloat64(0, 0.1, false);
+
+const bits = [...new Uint8Array(buffer)]
+  .map(b =&gt; b.toString(2).padStart(8, &quot;0&quot;))
+  .join(&quot;&quot;);
+
+console.log(&quot;符号部:&quot;, bits.slice(0, 1));
+console.log(&quot;指数部:&quot;, bits.slice(1, 12));
+console.log(&quot;仮数部:&quot;, bits.slice(12));
+</code></pre>
+<code>DataView</code>を使用すると、数値のバイナリ表現を直接確認できます。
+<h3>実習⑤ UTF-8のバイト数を計測する</h3>
+<pre><code>const texts = [
+  &quot;Hello&quot;,
+  &quot;こんにちは&quot;,
+  &quot;😀&quot;,
+  &quot;👨‍👩‍👧‍👦&quot;,
+];
+
+for (const text of texts) {
+  console.log({
+    text,
+    codeUnits: text.length,
+    codePoints: [...text].length,
+    bytes: Buffer.byteLength(text, &quot;utf8&quot;),
+  });
+}
+</code></pre>
+<code>Buffer.byteLength()</code>はNode.jsで使用できるAPIです。ブラウザでは<code>TextEncoder</code>を使用できます。</section>
+<section id="section-14"><h2>14. よくある誤解・注意点</h2><table><thead><tr><th>よくある誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>1文字は1バイト</td><td>文字コードや文字によって異なる</td></tr><tr><td>UnicodeとUTF-8は同じ</td><td>Unicodeは標準、UTF-8は符号化方式</td></tr><tr><td>JavaScriptのlengthは見た目の文字数</td><td>UTF-16コードユニット数</td></tr><tr><td>スプレッド構文なら常に正確な文字数になる</td><td>コードポイント数であり、書記素数とは異なる</td></tr><tr><td>小数の計算誤差はJavaScriptのバグ</td><td>2進浮動小数点数の表現上の制約</td></tr><tr><td>Numberなら64ビット整数を正確に扱える</td><td>安全な整数範囲は±(2⁵³−1)</td></tr><tr><td>BigIntなら小数も正確に扱える</td><td>BigIntは整数専用</td></tr><tr><td>見た目が同じ文字は必ず等しい</td><td>Unicodeの内部表現が異なる場合がある</td></tr><tr><td>文字化けはフォントの問題</td><td>エンコードの不一致などでも発生する</td></tr><tr><td>数字だけのデータはnumber型にする</td><td>IDや郵便番号などは文字列が適切な場合がある</td></tr></tbody></table></section>
+<section id="glossary"><h2>15. 重要用語集</h2><div>
+<small class="muted">用語をタップすると意味を確認できます。</small>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>ビット（bit）</strong></p>
+</div>
+<span>0または1で表現される情報の基本単位。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>バイト（byte）</strong></p>
+</div>
+<span>8ビットから構成されるデータの単位。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>基数（Radix）</strong></p>
+</div>
+<span>位取り記数法において各桁の重みを決める基準となる数。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>16進数（Hexadecimal）</strong></p>
+</div>
+<span>0〜9、A〜Fを使用して数値を表現する記数法。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>2の補数</strong></p>
+</div>
+<span>固定幅の符号付き整数を表現する代表的な方式。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>オーバーフロー</strong></p>
+</div>
+<span>演算結果がデータ型の表現可能な範囲を超えること。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>IEEE 754</strong></p>
+</div>
+<span>浮動小数点演算や数値表現に関する標準規格。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>浮動小数点数</strong></p>
+</div>
+<span>符号・指数・有効数字に関わる部分などを利用して数値を表現する方式。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>BigInt</strong></p>
+</div>
+<span>JavaScriptで任意精度整数を扱うためのデータ型。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>ASCII</strong></p>
+</div>
+<span>英数字・記号・制御文字などを7ビットで表現する文字コード。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>Unicode</strong></p>
+</div>
+<span>世界中の文字や記号を統一的に扱うための標準規格。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>コードポイント</strong></p>
+</div>
+<span>Unicodeで使用される文字などの識別番号。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>コードユニット</strong></p>
+</div>
+<span>文字の符号化方式における基本的なデータ単位。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>UTF-8</strong></p>
+</div>
+<span>Unicodeスカラー値を1〜4バイトで表現する符号化方式。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>UTF-16</strong></p>
+</div>
+<span>16ビットのコードユニットを1個または2個使用する符号化方式。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>サロゲートペア</strong></p>
+</div>
+<span>UTF-16で補助平面の文字を表現する2つのコードユニットの組み合わせ。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>書記素クラスタ</strong></p>
+</div>
+<span>人間が1文字として認識する単位に近い文字列のまとまり。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>エンコード</strong></p>
+</div>
+<span>情報を定められた形式に変換する処理。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>デコード</strong></p>
+</div>
+<span>符号化された情報を解釈して元の情報に変換する処理。</span>
+</div>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>Unicode正規化</strong></p>
+</div>
+<span>正準等価・互換等価な文字列表現を所定の規則で変換する処理。</span>
+</div>
+</div></section>
+<section id="check"><h2>16. 理解度チェック</h2><p>全5問・100点満点。自分の言葉で説明してください。解答は提出後に確認できます。</p><p><strong>Q1（20点）</strong> 2進数の10110110を10進数と16進数に変換してください。また、エンジニアが16進数を使用するメリットを説明してください。</p>
+<p><strong>Q2（20点）</strong> JavaScriptで0.1 + 0.2 === 0.3がfalseになる理由を、2進数と浮動小数点数の仕組みを用いて説明してください。</p>
+<p><strong>Q3（20点）</strong> UnicodeとUTF-8の違いを説明してください。また、UTF-8では英数字と日本語でバイト数が異なるのはなぜですか。</p>
+<p><strong>Q4（20点）</strong> JavaScriptで「😀」.lengthが2になる理由を説明してください。ユーザーが認識する文字数で入力制限を設けたい場合は、どのような方法を使用しますか。</p>
+<p><strong>Q5（20点）</strong> 行政機関から取得したCSVファイルをWebアプリで読み込んだところ、日本語が文字化けし、自治体コードの先頭の0も消えていました。それぞれの原因として何を疑い、どのように対処しますか。</p><p><a href="../../tests/chapter/?quiz=chapter-002-quiz">理解度テストに進む</a></p><p>90〜100点：十分な理解、70〜89点：概ね理解、50〜69点：部分的な復習が必要、0〜49点：再学習推奨。</p></section>
+<section id="summary"><h2>17. 本日のまとめ</h2><div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>データの意味は解釈方法によって決まる</strong></p>
+<span>同じビット列でも、整数、文字、色など異なる情報を表現できる。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>数値の表現には精度と範囲の制約がある</strong></p>
+<span>浮動小数点数の誤差や整数の表現範囲を理解し、適切なデータ型を選択する。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>UnicodeとUTF-8は異なる概念</strong></p>
+<span>文字の識別番号と、その番号をバイト列に変換する方式を区別する。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>文字数には複数の定義がある</strong></p>
+<span>コードユニット、コードポイント、書記素クラスタ、バイト数を目的に応じて使い分ける。</span>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>データ型はデータの意味から設計する</strong></p>
+<span>IDや自治体コードは文字列、金額は必要に応じて整数や10進演算で扱う。</span>
+</div>
+</div>
+</div>
+<p>今回の内容は、フロントエンド開発だけでなく、バックエンド、データベース、API設計、データ分析、セキュリティにも共通する基礎知識です。</p>
+<p>特に、データ型や文字コードを意識できるようになると、AIが生成したコードに潜む境界値の問題やデータの欠損、文字列処理の不具合を発見しやすくなります。</p></section>
+<section id="references"><h2>18. 参考資料</h2><div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://www.unicode.org/standard/standard.html">The Unicode Standard</a></strong></p>
+<small class="muted">Unicodeの標準仕様。文字、コードポイント、符号化方式などの一次資料。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://www.rfc-editor.org/rfc/rfc3629">RFC 3629 — UTF-8</a></strong></p>
+<small class="muted">UTF-8のバイト構造や符号化規則に関する技術仕様。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://www.unicode.org/reports/tr29/">Unicode Standard Annex #29</a></strong></p>
+<small class="muted">書記素クラスタなど、Unicodeテキストの分割に関する仕様。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://www.unicode.org/reports/tr15/">Unicode Standard Annex #15</a></strong></p>
+<small class="muted">NFC、NFD、NFKC、NFKDなどのUnicode正規化仕様。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://tc39.es/ecma262/">ECMAScript Language Specification</a></strong></p>
+<small class="muted">JavaScriptのNumber、BigInt、Stringなどの正式な言語仕様。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter">MDN — Intl.Segmenter</a></strong></p>
+<small class="muted">文字列を書記素や単語などの単位に分割するJavaScript API。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://encoding.spec.whatwg.org/">WHATWG Encoding Standard</a></strong></p>
+<small class="muted">Webプラットフォームにおける文字エンコーディングの標準仕様。</small>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong><a href="https://nodejs.org/api/buffer.html">Node.js — Buffer</a></strong></p>
+<small class="muted">Node.jsでのバイナリデータや文字コードの取り扱いに関する公式資料。</small>
+</div>
+</div>
+</div>
+<p>今回は基本原理と安定した仕様を中心に解説しているため、参考資料の最新改訂状況については個別のWeb調査を実施していません。</p></section>
+<section id="next"><h2>次回予告</h2><p>第3章 CPUとメモリ階層</p></section>
+</template>
 </body>
 </html>
