@@ -14,5 +14,1658 @@
 <div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>アルゴリズムと計算量</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
 <footer id="footer"></footer>
 
+<template id="article-body">
+<p class="muted">原稿から移行した教材です。図解の一部は静的表示で、操作版を別途掲載しています。</p>
+<section id="introduction"><p>同じ結果を返すプログラムでも、実行時間が1ミリ秒のものと10秒かかるものがあります。</p>
+<p>この違いは、必ずしもプログラミング言語やハードウェアの性能によって生まれるわけではありません。データの処理方法、つまり<strong>アルゴリズムの違い</strong>によって生まれます。</p>
+<p>AIコーディングツールが普及した現在、コードを生成すること自体の難易度は下がっています。一方で、生成されたコードが大量のデータやアクセスに耐えられるかを評価する能力は、依然として重要です。</p>
+<p>本章では、コードの処理効率を定量的に評価し、より適切な実装を選択するための知識を学びます。</p></section>
+<section id="objectives"><h2>1. 学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> アルゴリズムとデータ構造の関係を説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> Big O記法を理解し、コードの計算量を評価できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-03"> 時間計算量と空間計算量の違いを説明できる</label></p>
+<p><label><input type="checkbox" data-goal="goal-04"> 探索・ソートアルゴリズムの動作原理を理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-05"> AI生成コードの非効率な処理を発見・改善できる</label></p></section>
+<section id="recap"><h2>2. 前回の復習</h2><p>前回の第4章では、データ構造について学習しました。</p>
+<p>データ構造とは、コンピュータがデータを効率的に保持・操作するための仕組みです。</p>
+<table><thead><tr><th>データ構造</th><th>特徴</th><th>主な用途</th></tr></thead><tbody><tr><td>配列</td><td>順序を持つデータの集合</td><td>一覧表示</td></tr><tr><td>連結リスト</td><td>要素を参照で接続する</td><td>要素の挿入・削除</td></tr><tr><td>スタック</td><td>後入れ先出し（LIFO）</td><td>Undo・関数呼び出し</td></tr><tr><td>キュー</td><td>先入れ先出し（FIFO）</td><td>タスク処理</td></tr><tr><td>ハッシュテーブル</td><td>キーから値を検索する</td><td>キャッシュ・辞書</td></tr><tr><td>木構造</td><td>階層的にデータを保持する</td><td>DOM・検索インデックス</td></tr><tr><td>グラフ</td><td>要素間の関係を表現する</td><td>地図・SNS</td></tr></tbody></table>
+<p>データ構造とアルゴリズムは密接に関係しています。</p>
+<div>
+<svg viewBox="0 0 340 188" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="10" y="10" width="150" height="75" rx="7" fill="#2563eb" fill-opacity=".09" stroke="#2563eb"/>
+    <text x="85" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="currentColor">データ構造</text>
+    <text x="85" y="55" text-anchor="middle" font-size="11" fill="currentColor">どう保持するか</text>
+    <text x="85" y="72" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">Array・Map・Tree</text>
+    <rect x="180" y="10" width="150" height="75" rx="7" fill="#0d9488" fill-opacity=".09" stroke="#0d9488"/>
+    <text x="255" y="35" text-anchor="middle" font-size="13" font-weight="bold" fill="currentColor">アルゴリズム</text>
+    <text x="255" y="55" text-anchor="middle" font-size="11" fill="currentColor">どう処理するか</text>
+    <text x="255" y="72" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">探索・ソート・集計</text>
+    <path d="M85 85 V109 H255 V85 M170 109 V132" stroke="currentColor" stroke-opacity=".5" fill="none"/>
+    <path d="M165 126 L170 132 L175 126" stroke="currentColor" fill="none"/>
+    <rect x="65" y="133" width="210" height="44" rx="6" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+    <text x="170" y="151" text-anchor="middle" font-size="12" font-weight="bold" fill="currentColor">プログラムの処理効率</text>
+    <text x="170" y="166" text-anchor="middle" font-size="10" fill="currentColor">実行時間・メモリ消費量</text>
+  </svg>
+</div>
+<p>適切なデータ構造を選択し、その特性を活かしたアルゴリズムを使用することで、プログラムの性能を大きく改善できます。</p></section>
+<section id="section-03"><h2>3. アルゴリズムとは何か</h2><p>アルゴリズム（Algorithm）とは、ある問題を解決するための明確な手順のことです。</p>
+<p>例えば、配列の中から最大値を取得する処理を考えてみましょう。</p>
+<pre><code>const numbers = [12, 45, 8, 91, 32];
+
+let max = numbers[0];
+
+for (const number of numbers) {
+  if (number &gt; max) {
+    max = number;
+  }
+}
+
+console.log(max); // 91
+</code></pre>
+<p>このプログラムは、現在の最大値と各要素を順番に比較し、より大きな値が見つかれば最大値を更新しています。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>最大値探索シミュレーター</strong>
+<small class="muted">ステップを進めて、アルゴリズムの動作を確認してください。</small>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">[0]</small>
+<div>
+<strong>12</strong>
+</div>
+<small class="muted">比較中</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">[1]</small>
+<div>
+<strong>45</strong>
+</div>
+<small class="muted">未確認</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">[2]</small>
+<div>
+<strong>8</strong>
+</div>
+<small class="muted">未確認</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">[3]</small>
+<div>
+<strong>91</strong>
+</div>
+<small class="muted">未確認</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">[4]</small>
+<div>
+<strong>32</strong>
+</div>
+<small class="muted">未確認</small>
+</div>
+</div>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">現在の最大値</small>
+<strong>12</strong>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">確認済み要素数</small>
+<strong>1 / 5</strong>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+</div>
+<p>アルゴリズムは特定のプログラミング言語に依存しません。同じアルゴリズムをJavaScript、Python、C、Goなどで実装できます。</p>
+<p>プログラミング言語は手順を記述する手段であり、アルゴリズムはその手順自体を指します。</p>
+<h3>3.1 アルゴリズムが生まれた背景</h3>
+<p>アルゴリズムという概念は、コンピュータが誕生する以前から存在します。</p>
+<p>紀元前300年頃には、2つの整数の最大公約数を求めるユークリッドの互除法が知られていました。</p>
+<pre><code>function gcd(a, b) {
+  while (b !== 0) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+
+  return a;
+}
+
+console.log(gcd(48, 18)); // 6
+</code></pre>
+<p>現代のコンピュータサイエンスでは、問題を解決できるかだけでなく、<strong>どれだけ少ない計算資源で問題を解決できるか</strong>が重要な研究対象となっています。</p>
+<p>検索エンジン、データベース、経路検索、画像処理、暗号化、AIなど、ほぼすべてのソフトウェア技術がアルゴリズムによって支えられています。</p>
+<div class="group" style="padding:1rem"><h3>最大値探索シミュレーター（操作版）</h3><div data-simulation="max-search"></div></div></section>
+<section id="section-04"><h2>4. 計算量とは何か</h2><p>計算量（Complexity）とは、入力データの規模に応じて、アルゴリズムが必要とする計算資源がどのように増加するかを表したものです。</p>
+<p>主に2種類あります。</p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<p><strong>時間計算量</strong></p>
+<p>Time Complexity</p>
+<small class="muted">入力サイズの増加に伴い、必要な処理回数がどのように増えるか。</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<p><strong>空間計算量</strong></p>
+<p>Space Complexity</p>
+<small class="muted">入力サイズの増加に伴い、必要なメモリ量がどのように増えるか。</small>
+</div>
+</div>
+</div>
+<p>例えば、以下のコードを比較します。</p>
+<pre><code>// コードA
+const first = numbers[0];
+</code></pre>
+<pre><code>// コードB
+for (const number of numbers) {
+  process(number);
+}
+</code></pre>
+<pre><code>// コードC
+for (const a of numbers) {
+  for (const b of numbers) {
+    process(a, b);
+  }
+}
+</code></pre>
+<p><code>process()</code> の処理を一定時間と仮定すると、処理回数は次のようになります。</p>
+<table><thead><tr><th>データ件数</th><th>コードA</th><th>コードB</th><th>コードC</th></tr></thead><tbody><tr><td>10</td><td>1</td><td>10</td><td>100</td></tr><tr><td>100</td><td>1</td><td>100</td><td>10,000</td></tr><tr><td>1,000</td><td>1</td><td>1,000</td><td>1,000,000</td></tr><tr><td>10,000</td><td>1</td><td>10,000</td><td>100,000,000</td></tr><tr><td>100,000</td><td>1</td><td>100,000</td><td>10,000,000,000</td></tr></tbody></table>
+<p>データが少ない段階では、どのコードも問題なく動作するかもしれません。</p>
+<p>しかし、データが増加すると、処理回数に圧倒的な差が生まれます。</p>
+<p>この増加傾向を分析するのが計算量です。</p></section>
+<section id="section-05"><h2>5. Big O記法</h2><h3>5.1 Big Oとは</h3>
+<p>Big O記法（オーダー記法）とは、入力サイズが大きくなったときの計算量の漸近的な上界を表す数学的な記法です。</p>
+<p>一般的に入力サイズを <code>n</code> として表現します。</p>
+<table><thead><tr><th>記法</th><th>名称</th><th>代表例</th></tr></thead><tbody><tr><td>O(1)</td><td>定数時間</td><td>配列の添字アクセス</td></tr><tr><td>O(log n)</td><td>対数時間</td><td>二分探索</td></tr><tr><td>O(n)</td><td>線形時間</td><td>配列の全件走査</td></tr><tr><td>O(n log n)</td><td>線形対数時間</td><td>マージソート</td></tr><tr><td>O(n²)</td><td>二次時間</td><td>全要素の組み合わせ比較</td></tr><tr><td>O(n³)</td><td>三次時間</td><td>3重の全件ループ</td></tr><tr><td>O(2ⁿ)</td><td>指数時間</td><td>部分集合の全探索</td></tr><tr><td>O(n!)</td><td>階乗時間</td><td>順列の全探索</td></tr></tbody></table>
+<p>実務では、O(1)、O(log n)、O(n)、O(n log n)、O(n²)を特に頻繁に使用します。</p>
+<h3>5.2 計算量の増加を可視化する</h3>
+<svg viewBox="0 0 340 185" role="img" style="width:100%;height:auto"><path d="M38 18 V150 H320" stroke="currentColor" fill="none" opacity=".5"/><text x="35" y="153" font-size="9" text-anchor="end" fill="currentColor">0</text><text x="35" y="111.33333333333334" font-size="9" text-anchor="end" fill="currentColor">300</text><text x="35" y="69.66666666666667" font-size="9" text-anchor="end" fill="currentColor">600</text><text x="35" y="28" font-size="9" text-anchor="end" fill="currentColor">900</text><polyline fill="none" stroke="#2563eb" stroke-width="2" points="38,149.86111111111111 84.66666666666666,149.86111111111111 131.33333333333331,149.86111111111111 178,149.86111111111111 224.66666666666666,149.86111111111111 271.33333333333337,149.86111111111111 318,149.86111111111111"/><polyline fill="none" stroke="#0d9488" stroke-width="2" points="38,150 84.66666666666666,149.67777777777778 131.33333333333331,149.5388888888889 178,149.45694444444445 224.66666666666666,149.4 271.33333333333337,149.35555555555555 318,149.31805555555556"/><polyline fill="none" stroke="#d97706" stroke-width="2" points="38,149.86111111111111 84.66666666666666,149.30555555555554 131.33333333333331,148.61111111111111 178,147.91666666666666 224.66666666666666,147.22222222222223 271.33333333333337,146.52777777777777 318,145.83333333333334"/><polyline fill="none" stroke="#7c3aed" stroke-width="2" points="38,150 84.66666666666666,148.3875 131.33333333333331,145.38611111111112 178,141.86111111111111 224.66666666666666,137.99444444444444 271.33333333333337,133.875 318,129.55555555555554"/><polyline fill="none" stroke="#dc2626" stroke-width="2" points="38,149.86111111111111 84.66666666666666,146.52777777777777 131.33333333333331,136.11111111111111 178,118.75 224.66666666666666,94.44444444444446 271.33333333333337,63.19444444444444 318,25"/><text x="38" y="164" font-size="9" fill="currentColor" text-anchor="middle">1</text><text x="84.66666666666666" y="164" font-size="9" fill="currentColor" text-anchor="middle">5</text><text x="131.33333333333331" y="164" font-size="9" fill="currentColor" text-anchor="middle">10</text><text x="178" y="164" font-size="9" fill="currentColor" text-anchor="middle">15</text><text x="224.66666666666666" y="164" font-size="9" fill="currentColor" text-anchor="middle">20</text><text x="271.33333333333337" y="164" font-size="9" fill="currentColor" text-anchor="middle">25</text><text x="318" y="164" font-size="9" fill="currentColor" text-anchor="middle">30</text></svg>
+<p><span style="color:#2563eb">●</span> O(1)　<span style="color:#0d9488">●</span> O(log n)　<span style="color:#d97706">●</span> O(n)　<span style="color:#7c3aed">●</span> O(n log n)　<span style="color:#dc2626">●</span> O(n²)</p>
+<small class="muted">横軸：入力サイズ n ／ 縦軸：各計算量を代表する関数の値。実際の実行時間ではない。</small>
+<p>O(n²)の処理は、入力サイズが2倍になると処理回数が約4倍、10倍になると約100倍になります。</p>
+<p>一方、O(log n)の処理は、入力サイズが増えても処理回数が緩やかにしか増加しません。</p>
+<h3>5.3 計算量シミュレーター</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>データ件数と処理時間の関係</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>入力データ件数</span>
+<strong>10,000 件</strong>
+</div>
+<span>1回あたりの仮定処理時間</span>
+<hr>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>O(1)</strong></p>
+<span></span>
+</div>
+<div>
+<div></div>
+</div>
+<small class="muted">1 回の処理</small>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>O(log n)</strong></p>
+<span></span>
+</div>
+<div>
+<div></div>
+</div>
+<small class="muted">14 回の処理</small>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>O(n)</strong></p>
+<span></span>
+</div>
+<div>
+<div></div>
+</div>
+<small class="muted">10,000 回の処理</small>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>O(n log n)</strong></p>
+<span></span>
+</div>
+<div>
+<div></div>
+</div>
+<small class="muted">132,878 回の処理</small>
+</div>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p><strong>O(n²)</strong></p>
+<span></span>
+</div>
+<div>
+<div></div>
+</div>
+<small class="muted">100,000,000 回の処理</small>
+</div>
+<small class="muted">バーは対数スケール。各計算量の代表関数に一定の処理時間を掛けた説明用モデルであり、実測値ではありません。</small>
+</div>
+<p>データ件数を100万件に変更し、O(n)とO(n²)の差を確認してください。</p>
+<p>この違いは、CPUを数倍高速なものに交換するだけでは容易に解消できません。</p>
+<p><strong>アルゴリズムの改善は、ハードウェアの性能向上を大きく上回る効果を生む場合があります。</strong></p>
+<div class="group" style="padding:1rem"><h3>データ件数と処理時間の関係（操作版）</h3><div data-simulation="complexity"></div></div></section>
+<section id="section-06"><h2>6. コードから計算量を求める方法</h2><h3>6.1 O(1)：定数時間</h3>
+<pre><code>function getFirst(items) {
+  return items[0];
+}
+</code></pre>
+<p>配列に10件のデータがあっても、100万件のデータがあっても、通常の添字アクセスでは処理回数は入力サイズに依存しません。</p>
+<h3>6.2 O(n)：線形時間</h3>
+<pre><code>function sum(items) {
+  let total = 0;
+
+  for (const item of items) {
+    total += item;
+  }
+
+  return total;
+}
+</code></pre>
+<p>全要素を1回ずつ処理するため、O(n)です。</p>
+<h3>6.3 O(n²)：二次時間</h3>
+<pre><code>function compareAll(items) {
+  for (const a of items) {
+    for (const b of items) {
+      compare(a, b);
+    }
+  }
+}
+</code></pre>
+<p>外側のループがn回、内側のループもn回実行されます。</p>
+<p class="formula"><code>n \times n = n^2</code></p>
+<p>ただし、ネストしたループが必ずO(n²)になるわけではありません。</p>
+<pre><code>for (const item of items) {
+  for (let i = 0; i &lt; 5; i++) {
+    process(item, i);
+  }
+}
+</code></pre>
+<p>内側のループは常に5回なので、このコードはO(n)です。</p>
+<h3>6.4 O(n + m)とO(n × m)</h3>
+<p>異なる配列を処理する場合、それぞれの入力サイズを区別します。</p>
+<pre><code>for (const user of users) {
+  process(user);
+}
+
+for (const article of articles) {
+  process(article);
+}
+</code></pre>
+<p>ユーザー数をn、記事数をmとすると、O(n + m)です。</p>
+<p>一方、以下はO(n × m)です。</p>
+<pre><code>for (const user of users) {
+  for (const article of articles) {
+    process(user, article);
+  }
+}
+</code></pre>
+<p>異なる入力サイズを無条件に同じnとして扱わないことが重要です。</p>
+<h3>6.5 定数と低次の項を省略する</h3>
+<p>次のような処理回数を考えます。</p>
+<p class="formula"><code>T(n)=3n^2+5n+100</code></p>
+<p>入力サイズが大きくなると、最も影響が大きいのは <code>n^2</code> の項です。</p>
+<p>そのため、Big O記法ではO(n²)と表現します。</p>
+<table><thead><tr><th>処理回数</th><th>Big O</th></tr></thead><tbody><tr><td>100</td><td>O(1)</td></tr><tr><td>5n</td><td>O(n)</td></tr><tr><td>3n + 100</td><td>O(n)</td></tr><tr><td>n² + n</td><td>O(n²)</td></tr><tr><td>3n² + 5n + 100</td><td>O(n²)</td></tr></tbody></table>
+<p>Big Oは実行時間そのものではなく、入力サイズに対する増加傾向を評価するものだからです。</p>
+<h3>6.6 最良・平均・最悪計算量</h3>
+<p>同じアルゴリズムでも、入力データの状態によって処理回数が異なることがあります。</p>
+<p>例えば、配列から特定の値を探す場合、最初の要素が目的の値であれば1回の比較で終了します。最後の要素であれば全件比較が必要です。</p>
+<table><thead><tr><th>ケース</th><th>意味</th><th>線形探索の例</th></tr></thead><tbody><tr><td>Best Case</td><td>最良の場合</td><td>O(1)</td></tr><tr><td>Average Case</td><td>平均的な場合</td><td>O(n) ※</td></tr><tr><td>Worst Case</td><td>最悪の場合</td><td>O(n)</td></tr></tbody></table>
+<p>※探索対象の位置が一様に分布するなどの前提。</p>
+<p>なお、Big O自体が最悪計算量を意味するわけではありません。最良・平均・最悪のそれぞれに対してBig Oを用いることができます。</p></section>
+<section id="section-07"><h2>7. 探索アルゴリズム</h2><p>探索（Search）とは、データの集合から目的の要素を見つける処理です。</p>
+<p>Webアプリケーションでは、ユーザー検索、商品検索、自治体検索、設定値の取得など、さまざまな場所で使用されています。</p>
+<h3>7.1 線形探索（Linear Search）</h3>
+<p>先頭から順番に要素を比較するアルゴリズムです。</p>
+<pre><code>function linearSearch(
+  items: number[],
+  target: number
+): number {
+  for (let i = 0; i &lt; items.length; i++) {
+    if (items[i] === target) {
+      return i;
+    }
+  }
+
+  return -1;
+}
+</code></pre>
+<p>データがソートされていなくても使用できますが、最悪の場合は全件を確認する必要があります。</p>
+<p>時間計算量はO(n)、追加の空間計算量はO(1)です。</p>
+<p>JavaScriptの<code>Array.find()</code>、<code>Array.includes()</code>、<code>Array.indexOf()</code>も、通常の配列では線形探索に相当する処理を行います。</p>
+<h3>7.2 二分探索（Binary Search）</h3>
+<p>ソート済みのデータに対して、中央の要素と目的の値を比較し、探索範囲を半分ずつ絞り込むアルゴリズムです。</p>
+<div>
+<svg viewBox="0 0 340 226" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <text x="5" y="14" font-size="11" fill="currentColor" font-weight="500">1回目：中央の40と比較</text>
+      
+        <rect x="5" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="23" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">10</text>
+      
+        <rect x="47" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="65" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">20</text>
+      
+        <rect x="89" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="107" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">30</text>
+      
+        <rect x="131" y="23" width="36" height="32" rx="4" fill="#2563eb" fill-opacity="1" stroke="none" stroke-opacity="0.2"/>
+        <text x="149" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="white" opacity="1">40</text>
+      
+        <rect x="173" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="191" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">50</text>
+      
+        <rect x="215" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="233" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">60</text>
+      
+        <rect x="257" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="275" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">70</text>
+      
+        <rect x="299" y="23" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="317" y="43" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">80</text>
+      
+      
+        <path stroke="currentColor" stroke-opacity=".4" fill="none"/>
+      
+    
+      <text x="5" y="84" font-size="11" fill="currentColor" font-weight="500">2回目：中央の60と比較</text>
+      
+        <rect x="5" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="23" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">10</text>
+      
+        <rect x="47" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="65" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">20</text>
+      
+        <rect x="89" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="107" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">30</text>
+      
+        <rect x="131" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="149" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">40</text>
+      
+        <rect x="173" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="191" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">50</text>
+      
+        <rect x="215" y="93" width="36" height="32" rx="4" fill="#2563eb" fill-opacity="1" stroke="none" stroke-opacity="0.2"/>
+        <text x="233" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="white" opacity="1">60</text>
+      
+        <rect x="257" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="275" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">70</text>
+      
+        <rect x="299" y="93" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="317" y="113" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">80</text>
+      
+      
+        <path stroke="currentColor" stroke-opacity=".4" fill="none"/>
+      
+    
+      <text x="5" y="154" font-size="11" fill="currentColor" font-weight="500">3回目：70を発見</text>
+      
+        <rect x="5" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="23" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">10</text>
+      
+        <rect x="47" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="65" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">20</text>
+      
+        <rect x="89" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="107" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">30</text>
+      
+        <rect x="131" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="149" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">40</text>
+      
+        <rect x="173" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="191" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">50</text>
+      
+        <rect x="215" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.07"/>
+        <text x="233" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="0.22">60</text>
+      
+        <rect x="257" y="163" width="36" height="32" rx="4" fill="#16a34a" fill-opacity="1" stroke="none" stroke-opacity="0.2"/>
+        <text x="275" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="white" opacity="1">70</text>
+      
+        <rect x="299" y="163" width="36" height="32" rx="4" fill="#64748b" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.2"/>
+        <text x="317" y="183" font-size="11" font-weight="500" text-anchor="middle" fill="currentColor" opacity="1">80</text>
+      
+      
+    
+  </svg>
+<small class="muted">70を探索する例。比較するたびに候補範囲が半分になる。</small>
+</div>
+<pre><code>function binarySearch(
+  items: number[],
+  target: number
+): number {
+  let left = 0;
+  let right = items.length - 1;
+
+  while (left &lt;= right) {
+    const mid =
+      left + Math.floor((right - left) / 2);
+
+    if (items[mid] === target) {
+      return mid;
+    }
+
+    if (items[mid] &lt; target) {
+      left = mid + 1;
+    } else {
+      right = mid - 1;
+    }
+  }
+
+  return -1;
+}
+
+const items = [10, 20, 30, 40, 50, 60, 70, 80];
+
+console.log(binarySearch(items, 70)); // 6
+</code></pre>
+<h3>7.3 なぜO(log n)になるのか</h3>
+<p>探索範囲を毎回半分にするためです。</p>
+<p>例えば、1,024件のデータを考えます。</p>
+<p class="formula"><code>1024 \rightarrow 512 \rightarrow 256
+\rightarrow 128 \rightarrow \cdots \rightarrow 1</code></p>
+<p>10回半分にすると、候補は1件になります。</p>
+<p class="formula"><code>1024=2^{10}</code></p>
+<p class="formula"><code>\log_2 1024=10</code></p>
+<p>最後の候補の確認も含めると、この実装の最悪比較回数は11回です。計算量としてはO(log n)になります。</p>
+<h3>7.4 探索アルゴリズムの比較シミュレーター</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>線形探索 vs 二分探索</strong>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>探索対象</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>3</span>
+</div>
+<small class="muted">0</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>7</span>
+</div>
+<small class="muted">1</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>12</span>
+</div>
+<small class="muted">2</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>18</span>
+</div>
+<small class="muted">3</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>24</span>
+</div>
+<small class="muted">4</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>31</span>
+</div>
+<small class="muted">5</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>38</span>
+</div>
+<small class="muted">6</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>42</span>
+</div>
+<small class="muted">7</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>49</span>
+</div>
+<small class="muted">8</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>55</span>
+</div>
+<small class="muted">9</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>63</span>
+</div>
+<small class="muted">10</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>71</span>
+</div>
+<small class="muted">11</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>78</span>
+</div>
+<small class="muted">12</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>84</span>
+</div>
+<small class="muted">13</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>92</span>
+</div>
+<small class="muted">14</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<span>99</span>
+</div>
+<small class="muted">15</small>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<small class="muted">比較回数</small>
+<strong>1 回</strong>
+</div>
+<div>
+<small class="muted">現在の比較対象</small>
+<strong>42</strong>
+</div>
+</div>
+<div>
+<p>42 と 92 を比較し、右半分に探索範囲を絞ります。</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+<small class="muted">青：比較中　緑：発見　灰色：候補または探索対象外</small>
+</div>
+<table><thead><tr><th>データ件数</th><th>線形探索の最悪比較回数</th><th>二分探索の最悪比較回数</th></tr></thead><tbody><tr><td>100</td><td>100</td><td>7</td></tr><tr><td>1,000</td><td>1,000</td><td>10</td></tr><tr><td>10,000</td><td>10,000</td><td>14</td></tr><tr><td>100,000</td><td>100,000</td><td>17</td></tr><tr><td>1,000,000</td><td>1,000,000</td><td>20</td></tr><tr><td>1,000,000,000</td><td>1,000,000,000</td><td>30</td></tr></tbody></table>
+<p>10億件のソート済み配列であっても、理論上は最大30回程度の比較で目的の値を探索できます。</p>
+<p>ただし、これは任意の要素へ効率的にアクセスできるデータ構造を前提とした比較回数です。実際のストレージやネットワークのアクセス時間は別途考慮する必要があります。</p>
+<div class="group" style="padding:1rem"><h3>線形探索 vs 二分探索（操作版）</h3><div data-simulation="binary-search"></div></div></section>
+<section id="section-08"><h2>8. ソートアルゴリズム</h2><p>ソート（Sort）とは、データを特定の規則に従って並べ替える処理です。</p>
+<p>ランキング、価格順の商品一覧、更新日時順の記事一覧など、Webアプリケーションで頻繁に使用されます。</p>
+<h3>8.1 バブルソート（Bubble Sort）</h3>
+<p>隣り合う要素を比較し、順序が逆であれば交換するアルゴリズムです。</p>
+<p>1周するたびに、大きな値が配列の末尾へ移動します。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>バブルソートの動作</strong>
+<svg viewBox="0 0 320 175" width="100%" role="img" style="max-width:100%;height:auto">
+    
+    <path d="M5 145 H315" stroke="currentColor" stroke-opacity=".25"/>
+  </svg>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<p>****</p>
+<small class="muted">1/0</small>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+</div>
+<small class="muted">オレンジ：比較・交換対象　緑：整列済み</small>
+</div>
+<pre><code>function bubbleSort(items: number[]): number[] {
+  const result = [...items];
+
+  for (let i = 0; i &lt; result.length - 1; i++) {
+    let swapped = false;
+
+    for (let j = 0; j &lt; result.length - 1 - i; j++) {
+      if (result[j] &gt; result[j + 1]) {
+        [result[j], result[j + 1]] =
+          [result[j + 1], result[j]];
+
+        swapped = true;
+      }
+    }
+
+    if (!swapped) break;
+  }
+
+  return result;
+}
+</code></pre>
+<p>平均・最悪時間計算量はO(n²)です。上記の早期終了を備えた実装では、整列済みの入力に対する最良計算量はO(n)になります。</p>
+<h3>8.2 マージソート（Merge Sort）</h3>
+<p>マージソートは、データを小さな部分に分割し、それぞれを整列してから結合するアルゴリズムです。</p>
+<p>このような問題解決方法を<strong>分割統治法（Divide and Conquer）</strong>と呼びます。</p>
+<div>
+<svg viewBox="0 0 340 315" width="100%" role="img" style="max-width:100%;height:auto">
+    <g stroke="currentColor" stroke-opacity=".25" fill="none">
+      <path d="M170 35 V45 H85 V60 M170 45 H255 V60 M85 88 V98 H42 V113 M85 98 H127 V113 M255 88 V98 H212 V113 M255 98 H297 V113"/>
+      <path d="M42 141 V158 H85 V176 M127 141 V158 H85 M212 141 V158 H255 V176 M297 141 V158 H255 M85 204 V220 H170 V240 M255 204 V220 H170"/>
+    </g>
+    
+      <rect x="80" y="5" width="180" height="28" rx="5" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="170" y="23" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[8, 3, 5, 1]</text>
+    
+      <rect x="35" y="60" width="100" height="28" rx="5" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="85" y="78" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[8, 3]</text>
+    
+      <rect x="205" y="60" width="100" height="28" rx="5" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+      <text x="255" y="78" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[5, 1]</text>
+    
+      <rect x="15" y="113" width="54" height="28" rx="5" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+      <text x="42" y="131" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[8]</text>
+    
+      <rect x="100" y="113" width="54" height="28" rx="5" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+      <text x="127" y="131" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[3]</text>
+    
+      <rect x="185" y="113" width="54" height="28" rx="5" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+      <text x="212" y="131" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[5]</text>
+    
+      <rect x="270" y="113" width="54" height="28" rx="5" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+      <text x="297" y="131" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[1]</text>
+    
+      <rect x="35" y="176" width="100" height="28" rx="5" fill="#0d9488" fill-opacity=".12" stroke="#0d9488"/>
+      <text x="85" y="194" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[3, 8]</text>
+    
+      <rect x="205" y="176" width="100" height="28" rx="5" fill="#0d9488" fill-opacity=".12" stroke="#0d9488"/>
+      <text x="255" y="194" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[1, 5]</text>
+    
+      <rect x="80" y="240" width="180" height="28" rx="5" fill="#16a34a" fill-opacity=".12" stroke="#16a34a"/>
+      <text x="170" y="258" font-size="12" font-weight="500" text-anchor="middle" fill="currentColor">[1, 3, 5, 8]</text>
+    
+    <text x="7" y="48" font-size="9" fill="#2563eb">分割 ↓</text>
+    <text x="7" y="166" font-size="9" fill="#0d9488">結合 ↓</text>
+    <text x="170" y="291" font-size="11" text-anchor="middle" fill="currentColor">整列済みの配列</text>
+  </svg>
+</div>
+<p>データを半分ずつ分割するため、分割の深さはO(log n)になります。</p>
+<p>各階層の結合処理では、合計n件のデータを処理します。</p>
+<p>したがって、時間計算量は次のようになります。</p>
+<p class="formula"><code>O(n)\times O(\log n)=O(n\log n)</code></p>
+<p>一方、一般的な配列ベースの実装では、結合用の追加メモリとしてO(n)の空間計算量が必要です。</p>
+<h3>8.3 クイックソート（Quick Sort）</h3>
+<p>基準となる値（Pivot）を選択し、その値より小さい要素と大きい要素に分割して、再帰的に整列するアルゴリズムです。</p>
+<div>
+<svg viewBox="0 0 340 190" width="100%" role="img" style="max-width:100%;height:auto">
+    <text x="170" y="12" font-size="10" text-anchor="middle" fill="currentColor">基準値（Pivot）：5</text>
+    
+      <rect x="20" y="23" width="44" height="34" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="42" y="45" font-size="14" text-anchor="middle" fill="currentColor">8</text>
+    
+      <rect x="71" y="23" width="44" height="34" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="93" y="45" font-size="14" text-anchor="middle" fill="currentColor">3</text>
+    
+      <rect x="122" y="23" width="44" height="34" rx="5" fill="#d97706" fill-opacity="0.85"/>
+      <text x="144" y="45" font-size="14" text-anchor="middle" fill="white">5</text>
+    
+      <rect x="173" y="23" width="44" height="34" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="195" y="45" font-size="14" text-anchor="middle" fill="currentColor">1</text>
+    
+      <rect x="224" y="23" width="44" height="34" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="246" y="45" font-size="14" text-anchor="middle" fill="currentColor">9</text>
+    
+      <rect x="275" y="23" width="44" height="34" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="297" y="45" font-size="14" text-anchor="middle" fill="currentColor">4</text>
+    
+    <path d="M170 57 V78 H65 V96 M170 78 V96 M170 78 H275 V96" stroke="currentColor" stroke-opacity=".4" fill="none"/>
+    
+      <rect x="5" y="96" width="120" height="38" rx="5" fill="#2563eb" fill-opacity=".13" stroke="#2563eb"/>
+      <text x="65" y="119" font-size="12" text-anchor="middle" fill="currentColor">[3, 1, 4]</text>
+      <text x="65" y="149" font-size="10" text-anchor="middle" fill="currentColor">5より小さい</text>
+    
+      <rect x="140" y="96" width="60" height="38" rx="5" fill="#d97706" fill-opacity=".13" stroke="#d97706"/>
+      <text x="170" y="119" font-size="12" text-anchor="middle" fill="currentColor">[5]</text>
+      <text x="170" y="149" font-size="10" text-anchor="middle" fill="currentColor">基準値</text>
+    
+      <rect x="215" y="96" width="120" height="38" rx="5" fill="#0d9488" fill-opacity=".13" stroke="#0d9488"/>
+      <text x="275" y="119" font-size="12" text-anchor="middle" fill="currentColor">[8, 9]</text>
+      <text x="275" y="149" font-size="10" text-anchor="middle" fill="currentColor">5より大きい</text>
+    
+    <text x="170" y="177" font-size="11" text-anchor="middle" fill="currentColor">左右の部分配列に対して同じ処理を繰り返す</text>
+  </svg>
+</div>
+<p>平均時間計算量はO(n log n)ですが、基準値の選び方などによって分割が極端に偏ると、最悪O(n²)になります。</p>
+<h3>8.4 ソートアルゴリズムの比較</h3>
+<table><thead><tr><th>アルゴリズム</th><th>最良</th><th>平均</th><th>最悪</th><th>安定性</th></tr></thead><tbody><tr><td>バブルソート</td><td>O(n) ※</td><td>O(n²)</td><td>O(n²)</td><td>あり</td></tr><tr><td>選択ソート</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>通常なし</td></tr><tr><td>挿入ソート</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>あり</td></tr><tr><td>マージソート</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>あり</td></tr><tr><td>クイックソート</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td><td>通常なし</td></tr><tr><td>ヒープソート</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>通常なし</td></tr></tbody></table>
+<p>※早期終了を備えたバブルソート。その他も代表的な実装を想定。</p>
+<p>安定ソートとは、比較結果が等しい要素の元の順序を維持するソートです。</p>
+<p>例えば、人口が同じ自治体を並べ替えるときに、元の自治体コード順を維持できるかどうかに関係します。</p>
+<div class="group" style="padding:1rem"><h3>バブルソートの動作（操作版）</h3><div data-simulation="bubble-sort"></div></div></section>
+<section id="section-09"><h2>9. JavaScriptのソートを正しく理解する</h2><p>実務では、ソートアルゴリズムを自分で実装するより、標準ライブラリを使用することが一般的です。</p>
+<p>ただし、その挙動を正しく理解しておく必要があります。</p>
+<h3>9.1 数値のソート</h3>
+<pre><code>const numbers = [1, 20, 3, 100];
+
+console.log(numbers.sort());
+// [1, 100, 20, 3]
+</code></pre>
+<p>JavaScriptの<code>sort()</code>は、比較関数を指定しない場合、通常は要素を文字列に変換してUTF-16コードユニットの順序で比較します。</p>
+<p>数値として並べ替える場合は比較関数を指定します。</p>
+<pre><code>numbers.sort((a, b) =&gt; a - b);
+
+// [1, 3, 20, 100]
+</code></pre>
+<p>第2章で学習したUTF-16の知識が、ここでも関係しています。</p>
+<h3>9.2 元の配列を変更する問題</h3>
+<pre><code>const original = [3, 1, 2];
+
+const sorted = original.sort((a, b) =&gt; a - b);
+
+console.log(original); // [1, 2, 3]
+</code></pre>
+<p><code>sort()</code>は元の配列を変更します。</p>
+<p>Reactのstateやpropsを扱う際には、意図しない変更を引き起こす可能性があります。</p>
+<pre><code>const sorted = original.toSorted((a, b) =&gt; a - b);
+</code></pre>
+<p>または、コピーを作成してからソートします。</p>
+<pre><code>const sorted = [...original].sort((a, b) =&gt; a - b);
+</code></pre>
+<h3>9.3 JavaScriptのsortはどのアルゴリズムなのか</h3>
+<p>ECMAScriptの仕様は、<code>Array.prototype.sort()</code>の具体的なソートアルゴリズムや計算量を固定していません。</p>
+<p>V8ではTimsortを採用した実装が公式ブログで解説されています。Timsortは、既存の整列済み部分を活用する適応的なソートアルゴリズムです。</p>
+<p>重要なのは、<strong>言語仕様が保証する挙動と、JavaScriptエンジンの内部実装を区別すること</strong>です。</p></section>
+<section id="section-10"><h2>10. 時間計算量と空間計算量のトレードオフ</h2><p>処理時間を短縮するために、追加のメモリを使用することがあります。</p>
+<p>これを時間・空間のトレードオフ（Time-Space Trade-off）と呼びます。</p>
+<h3>10.1 配列を利用した検索</h3>
+<pre><code>const users = [
+  { id: &quot;001&quot;, name: &quot;田中&quot; },
+  { id: &quot;002&quot;, name: &quot;佐藤&quot; },
+  { id: &quot;003&quot;, name: &quot;鈴木&quot; },
+];
+
+function getUser(id: string) {
+  return users.find(user =&gt; user.id === id);
+}
+</code></pre>
+<p>1回の検索は最悪O(n)です。</p>
+<h3>10.2 Mapを利用した検索</h3>
+<pre><code>const userMap = new Map(
+  users.map(user =&gt; [user.id, user])
+);
+
+function getUser(id: string) {
+  return userMap.get(id);
+}
+</code></pre>
+<p>一般的なハッシュテーブルベースの実装では、検索の平均時間計算量はO(1)と期待できます。</p>
+<p>ただし、Mapを作成するために前処理と追加メモリが必要です。ECMAScript仕様も、Mapの検索が常にO(1)であることまでは保証していません。</p>
+<div>
+<p><strong>配列による検索</strong></p>
+<svg viewBox="0 0 320 102" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="5" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="33" y="32" font-size="12" text-anchor="middle" fill="currentColor">001</text>
+      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+    
+      <rect x="68" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="96" y="32" font-size="12" text-anchor="middle" fill="currentColor">002</text>
+      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+    
+      <rect x="131" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="159" y="32" font-size="12" text-anchor="middle" fill="currentColor">003</text>
+      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+    
+      <rect x="194" y="10" width="56" height="35" rx="5" fill="#64748b" fill-opacity="0.13"/>
+      <text x="222" y="32" font-size="12" text-anchor="middle" fill="currentColor">004</text>
+      <path stroke="#d97706" fill="none" stroke-opacity=".7"/>
+    
+      <rect x="257" y="10" width="56" height="35" rx="5" fill="#16a34a" fill-opacity="0.85"/>
+      <text x="285" y="32" font-size="12" text-anchor="middle" fill="white">005</text>
+      
+    
+    <text x="160" y="85" font-size="11" text-anchor="middle" fill="currentColor">先頭から順番に比較：O(n)</text>
+  </svg>
+<hr>
+<p><strong>Mapによる検索（ハッシュテーブルの概念モデル）</strong></p>
+<svg viewBox="0 0 320 146" width="100%" role="img" style="max-width:100%;height:auto">
+    <rect x="8" y="35" width="76" height="34" rx="5" fill="#2563eb" fill-opacity=".12" stroke="#2563eb"/>
+    <text x="46" y="56" font-size="11" text-anchor="middle" fill="currentColor">キー 005</text>
+    <path d="M84 52 H105" stroke="currentColor" stroke-opacity=".6"/>
+    <rect x="105" y="35" width="80" height="34" rx="5" fill="#64748b" fill-opacity=".12" stroke="#64748b"/>
+    <text x="145" y="56" font-size="10" text-anchor="middle" fill="currentColor">ハッシュ</text>
+    <path d="M185 52 H203 V101 H220" stroke="#16a34a" stroke-width="2" fill="none"/>
+    
+      <rect x="220" y="5" width="92" height="24" rx="4" fill="#64748b" fill-opacity="0.12"/>
+      <text x="266" y="21" font-size="11" text-anchor="middle" fill="currentColor">003</text>
+    
+      <rect x="220" y="33" width="92" height="24" rx="4" fill="#64748b" fill-opacity="0.12"/>
+      <text x="266" y="49" font-size="11" text-anchor="middle" fill="currentColor">001</text>
+    
+      <rect x="220" y="61" width="92" height="24" rx="4" fill="#64748b" fill-opacity="0.12"/>
+      <text x="266" y="77" font-size="11" text-anchor="middle" fill="currentColor">004</text>
+    
+      <rect x="220" y="89" width="92" height="24" rx="4" fill="#16a34a" fill-opacity="0.85"/>
+      <text x="266" y="105" font-size="11" text-anchor="middle" fill="white">005</text>
+    
+      <rect x="220" y="117" width="92" height="24" rx="4" fill="#64748b" fill-opacity="0.12"/>
+      <text x="266" y="133" font-size="11" text-anchor="middle" fill="currentColor">002</text>
+    
+    <text x="100" y="129" font-size="10" text-anchor="middle" fill="currentColor">平均的には O(1)</text>
+  </svg>
+</div>
+<h3>10.3 どちらを選ぶべきか</h3>
+<p>データ件数をn、検索回数をqとすると、一般的なハッシュテーブルを仮定した場合は以下のようになります。</p>
+<table><thead><tr><th>項目</th><th>配列</th><th>Map</th></tr></thead><tbody><tr><td>前処理</td><td>不要</td><td>O(n)</td></tr><tr><td>1回の検索</td><td>最悪O(n)</td><td>平均O(1)</td></tr><tr><td>q回の検索を含む総処理</td><td>最悪O(nq)</td><td>平均O(n + q)</td></tr><tr><td>追加メモリ</td><td>O(1)</td><td>O(n)</td></tr></tbody></table>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>Mapを使用するメリットの比較</strong>
+<span>データ件数</span>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<span>検索回数</span>
+<p><strong>100 回</strong></p>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<small class="muted">配列による検索</small>
+<strong>1,000,000</strong>
+<small class="muted">最大比較回数のモデル</small>
+</div>
+<div style="flex:1 1 120px">
+<small class="muted">Mapの構築＋検索</small>
+<strong>10,100</strong>
+<small class="muted">平均処理回数のモデル</small>
+</div>
+</div>
+<div>
+<div>
+<div></div>
+</div>
+<div>
+<div></div>
+</div>
+</div>
+<small class="muted">単純化した計算モデル。Mapの構築・検索と配列の比較は1回あたりの実行コストが異なるため、実際の速度比を表すものではありません。</small>
+</div>
+<p>検索が1回しか行われない場合、わざわざMapを構築するメリットは小さくなります。</p>
+<p>反対に、同じデータに対して繰り返し検索する場合は、Mapの構築コストを回収できる可能性が高くなります。</p>
+<div class="group" style="padding:1rem"><h3>Mapを使用するメリットの比較（操作版）</h3><div data-simulation="map-cost"></div></div></section>
+<section id="section-11"><h2>11. 実務への応用：AI生成コードのレビュー</h2><p>ここからは、実際のWebアプリケーション開発で遭遇しやすい非効率なコードを分析します。</p>
+<h3>11.1 ケース1：重複データの除去</h3>
+<p>AIが以下のコードを生成したとします。</p>
+<pre><code>function unique(items) {
+  const result = [];
+
+  for (const item of items) {
+    if (!result.includes(item)) {
+      result.push(item);
+    }
+  }
+
+  return result;
+}
+</code></pre>
+<p>一見すると問題のないコードです。</p>
+<p>しかし、外側のループだけでなく、<code>includes()</code>の内部でも探索処理が行われています。</p>
+<p>すべての値が異なる場合、比較回数は次のようになります。</p>
+<p class="formula"><code>0+1+2+\cdots+(n-1)</code></p>
+<p class="formula"><code>=\frac{n(n-1)}{2}</code></p>
+<p>したがって、最悪時間計算量はO(n²)です。</p>
+<p>改善するには、Setを使用できます。</p>
+<pre><code>function unique(items) {
+  return [...new Set(items)];
+}
+</code></pre>
+<p>一般的なハッシュベースの実装を想定すると、平均時間計算量はO(n)です。</p>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">改善前・1万件</small>
+<strong>49,995,000</strong>
+<small class="muted">全要素が異なる場合の比較回数</small>
+<p><strong>O(n²)</strong></p>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<small class="muted">改善後・1万件</small>
+<strong>10,000</strong>
+<small class="muted">Setへの挿入要求回数</small>
+<p><strong>平均 O(n)</strong></p>
+</div>
+</div>
+</div>
+<p>この例から分かるのは、<strong>コード上にループが1つしかなくても、計算量がO(n²)になる場合がある</strong>ということです。</p>
+<h3>11.2 ケース2：KurashiMapの自治体データ結合</h3>
+<p>KurashiMapのような統計サービスでは、自治体の基本情報と人口・面積・税収などの統計データを結合する処理が考えられます。</p>
+<p>以下は、その処理を想定した例です。</p>
+<pre><code>const municipalities = [
+  { code: &quot;40130&quot;, name: &quot;福岡市&quot; },
+  { code: &quot;40220&quot;, name: &quot;宗像市&quot; },
+];
+
+const statistics = [
+  { code: &quot;40130&quot;, population: 1600000 },
+  { code: &quot;40220&quot;, population: 97000 },
+];
+</code></pre>
+<p>※人口はコード例のための仮の数値です。</p>
+<p><strong>改善前</strong></p>
+<pre><code>const result = municipalities.map(city =&gt; {
+  const stat = statistics.find(
+    s =&gt; s.code === city.code
+  );
+
+  return {
+    ...city,
+    population: stat?.population ?? null,
+  };
+});
+</code></pre>
+<p>自治体ごとに統計データを線形探索しています。</p>
+<p>自治体数をn、統計データ数をmとすると、最悪時間計算量はO(n × m)です。</p>
+<p><strong>改善後</strong></p>
+<pre><code>const statisticsMap = new Map(
+  statistics.map(stat =&gt; [stat.code, stat])
+);
+
+const result = municipalities.map(city =&gt; {
+  const stat = statisticsMap.get(city.code);
+
+  return {
+    ...city,
+    population: stat?.population ?? null,
+  };
+});
+</code></pre>
+<p>一般的なハッシュベースの実装を前提とすると、平均時間計算量はO(n + m)になります。</p>
+<div>
+<p><strong>改善前：毎回全件から検索</strong></p>
+<svg viewBox="0 0 320 135" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="10" y="7" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="23" font-size="10" text-anchor="middle" fill="currentColor">自治体 1</text>
+      <rect x="222" y="7" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
+      <text x="266" y="23" font-size="10" text-anchor="middle" fill="currentColor">統計 1</text>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+    
+      <rect x="10" y="38" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="54" font-size="10" text-anchor="middle" fill="currentColor">自治体 2</text>
+      <rect x="222" y="38" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
+      <text x="266" y="54" font-size="10" text-anchor="middle" fill="currentColor">統計 2</text>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+    
+      <rect x="10" y="69" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="85" font-size="10" text-anchor="middle" fill="currentColor">自治体 3</text>
+      <rect x="222" y="69" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
+      <text x="266" y="85" font-size="10" text-anchor="middle" fill="currentColor">統計 3</text>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+    
+      <rect x="10" y="100" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="116" font-size="10" text-anchor="middle" fill="currentColor">自治体 4</text>
+      <rect x="222" y="100" width="88" height="24" rx="4" fill="#d97706" fill-opacity=".12" stroke="#d97706" stroke-opacity=".6"/>
+      <text x="266" y="116" font-size="10" text-anchor="middle" fill="currentColor">統計 4</text>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+        <path stroke="#d97706" stroke-opacity=".35" fill="none"/>
+      
+    
+  </svg>
+<small class="muted">最悪 O(n × m)</small>
+<hr>
+<p><strong>改善後：検索用のMapを構築</strong></p>
+<svg viewBox="0 0 320 135" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="10" y="7" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="23" font-size="10" text-anchor="middle" fill="currentColor">自治体 1</text>
+      <rect x="222" y="7" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
+      <text x="266" y="23" font-size="10" text-anchor="middle" fill="currentColor">統計 1</text>
+      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+    
+      <rect x="10" y="38" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="54" font-size="10" text-anchor="middle" fill="currentColor">自治体 2</text>
+      <rect x="222" y="38" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
+      <text x="266" y="54" font-size="10" text-anchor="middle" fill="currentColor">統計 2</text>
+      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+    
+      <rect x="10" y="69" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="85" font-size="10" text-anchor="middle" fill="currentColor">自治体 3</text>
+      <rect x="222" y="69" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
+      <text x="266" y="85" font-size="10" text-anchor="middle" fill="currentColor">統計 3</text>
+      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+    
+      <rect x="10" y="100" width="88" height="24" rx="4" fill="#2563eb" fill-opacity=".12" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="54" y="116" font-size="10" text-anchor="middle" fill="currentColor">自治体 4</text>
+      <rect x="222" y="100" width="88" height="24" rx="4" fill="#16a34a" fill-opacity=".12" stroke="#16a34a" stroke-opacity=".6"/>
+      <text x="266" y="116" font-size="10" text-anchor="middle" fill="currentColor">統計 4</text>
+      <path stroke="#16a34a" stroke-width="1.5" stroke-opacity=".7"/>
+    
+  </svg>
+<small class="muted">Map構築を含めて平均 O(n + m)</small>
+</div>
+<p>ただし、統計データに同一コードのレコードが複数存在する場合、<code>find()</code>は最初の要素を取得するのに対して、上記のMapは最後の要素を保持します。</p>
+<p>高速化する際には、元のコードと同じ結果を返すかも検証する必要があります。</p>
+<h3>11.3 ケース3：ランキングの生成</h3>
+<p>自治体の人口ランキングを生成する場合、一般的には全データをソートします。</p>
+<pre><code>const ranking = municipalities.toSorted(
+  (a, b) =&gt; b.population - a.population
+);
+
+const top10 = ranking.slice(0, 10);
+</code></pre>
+<p>一般的な効率的ソートを仮定すると、時間計算量はO(n log n)です。</p>
+<p>しかし、必要なのが上位10件だけであれば、すべてのデータを整列する必要はありません。</p>
+<p>サイズ10の最小ヒープを利用すれば、O(n log 10)、一般化するとO(n log k)で上位k件を保持できます。最後にそのk件をソートすれば順位順に出力できます。</p>
+<table><thead><tr><th>方法</th><th>時間計算量の目安</th><th>適した用途</th></tr></thead><tbody><tr><td>全件ソート</td><td>O(n log n)</td><td>全順位が必要</td></tr><tr><td>ヒープによる上位k件取得</td><td>O(n log k)</td><td>上位数件のみ必要</td></tr><tr><td>最大値探索</td><td>O(n)</td><td>1位のみ必要</td></tr></tbody></table>
+<p>ただし、数千件程度のデータであれば、標準のソートを利用する方がコードの可読性や保守性の面で適切な場合も多くあります。</p>
+<p>アルゴリズムの選択は、性能だけでなく、要件や実装コストも含めて判断します。</p></section>
+<section id="section-12"><h2>12. 空間計算量を理解する</h2><p>時間計算量だけでなく、メモリ消費量にも注意する必要があります。</p>
+<h3>12.1 O(1)の追加空間計算量</h3>
+<pre><code>function sum(items) {
+  let total = 0;
+
+  for (const item of items) {
+    total += item;
+  }
+
+  return total;
+}
+</code></pre>
+<p>入力データが増えても、追加で必要な記憶領域は基本的に一定です。</p>
+<h3>12.2 O(n)の追加空間計算量</h3>
+<pre><code>function double(items) {
+  return items.map(item =&gt; item * 2);
+}
+</code></pre>
+<p>入力サイズと同じ長さの新しい配列を生成するため、追加の空間計算量はO(n)です。</p>
+<h3>12.3 O(n²)の追加空間計算量</h3>
+<pre><code>function createMatrix(n) {
+  return Array.from(
+    { length: n },
+    () =&gt; new Float64Array(n)
+  );
+}
+</code></pre>
+<p>n行n列の行列を生成するため、O(n²)のメモリが必要です。</p>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<strong>行列サイズとメモリ消費量</strong>
+<span>行数・列数</span>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div style="flex:1 1 120px">
+<div>
+<svg viewBox="0 0 150 150" width="100%" role="img" style="max-width:100%;height:auto">
+          
+            
+              <rect x="5" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.15"/>
+            
+              <rect x="19" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.18333333333333332"/>
+            
+              <rect x="33" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.21666666666666667"/>
+            
+              <rect x="47" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.25"/>
+            
+              <rect x="61" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.2833333333333333"/>
+            
+              <rect x="75" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.31666666666666665"/>
+            
+              <rect x="89" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="103" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="117" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="131" y="5" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+          
+            
+              <rect x="5" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.18333333333333332"/>
+            
+              <rect x="19" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.21666666666666667"/>
+            
+              <rect x="33" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.25"/>
+            
+              <rect x="47" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.2833333333333333"/>
+            
+              <rect x="61" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.31666666666666665"/>
+            
+              <rect x="75" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="89" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="103" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="117" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="131" y="19" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+          
+            
+              <rect x="5" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.21666666666666667"/>
+            
+              <rect x="19" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.25"/>
+            
+              <rect x="33" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.2833333333333333"/>
+            
+              <rect x="47" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.31666666666666665"/>
+            
+              <rect x="61" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="75" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="89" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="103" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="117" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="131" y="33" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+          
+            
+              <rect x="5" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.25"/>
+            
+              <rect x="19" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.2833333333333333"/>
+            
+              <rect x="33" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.31666666666666665"/>
+            
+              <rect x="47" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="61" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="75" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="89" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="103" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="117" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="131" y="47" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+          
+            
+              <rect x="5" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.2833333333333333"/>
+            
+              <rect x="19" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.31666666666666665"/>
+            
+              <rect x="33" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="47" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="61" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="75" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="89" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="103" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="117" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+              <rect x="131" y="61" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5833333333333334"/>
+            
+          
+            
+              <rect x="5" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.31666666666666665"/>
+            
+              <rect x="19" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="33" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="47" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="61" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="75" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="89" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="103" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+              <rect x="117" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5833333333333334"/>
+            
+              <rect x="131" y="75" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6166666666666667"/>
+            
+          
+            
+              <rect x="5" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.35"/>
+            
+              <rect x="19" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="33" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="47" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="61" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="75" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="89" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+              <rect x="103" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5833333333333334"/>
+            
+              <rect x="117" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6166666666666667"/>
+            
+              <rect x="131" y="89" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.65"/>
+            
+          
+            
+              <rect x="5" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.3833333333333333"/>
+            
+              <rect x="19" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="33" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="47" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="61" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="75" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+              <rect x="89" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5833333333333334"/>
+            
+              <rect x="103" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6166666666666667"/>
+            
+              <rect x="117" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.65"/>
+            
+              <rect x="131" y="103" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6833333333333333"/>
+            
+          
+            
+              <rect x="5" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.41666666666666663"/>
+            
+              <rect x="19" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="33" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="47" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="61" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+              <rect x="75" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5833333333333334"/>
+            
+              <rect x="89" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6166666666666667"/>
+            
+              <rect x="103" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.65"/>
+            
+              <rect x="117" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6833333333333333"/>
+            
+              <rect x="131" y="117" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.7166666666666667"/>
+            
+          
+            
+              <rect x="5" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.44999999999999996"/>
+            
+              <rect x="19" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.4833333333333333"/>
+            
+              <rect x="33" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5166666666666666"/>
+            
+              <rect x="47" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.55"/>
+            
+              <rect x="61" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.5833333333333334"/>
+            
+              <rect x="75" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6166666666666667"/>
+            
+              <rect x="89" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.65"/>
+            
+              <rect x="103" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.6833333333333333"/>
+            
+              <rect x="117" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.7166666666666667"/>
+            
+              <rect x="131" y="131" width="12" height="12" rx="1" fill="#2563eb" fill-opacity="0.75"/>
+            
+          
+        </svg>
+<small class="muted">1,000 × 1,000</small>
+</div>
+</div>
+<div style="flex:1 1 120px">
+<div>
+<div>
+<small class="muted">要素数</small>
+<strong>1,000,000</strong>
+</div>
+<div>
+<small class="muted">データ領域の容量</small>
+<strong>8 MB</strong>
+</div>
+</div>
+</div>
+</div>
+<small class="muted">1要素8バイトのFloat64Arrayを想定。配列やオブジェクト自体の管理領域は含まない。</small>
+</div>
+<p>メモリ不足は、ガベージコレクションの増加、レスポンスの悪化、プロセスの異常終了などにつながります。</p>
+<p>大規模データの処理では、一度にすべてのデータをメモリに保持せず、ストリーミングや分割処理を採用することも重要です。</p>
+<div class="group" style="padding:1rem"><h3>行列サイズとメモリ消費量（操作版）</h3><div data-simulation="matrix-memory"></div></div></section>
+<section id="section-13"><h2>13. Macで実際に検証する</h2><p>Big O記法は理論的な分析です。実際の処理時間を知るには、ベンチマークが必要です。</p>
+<p>Node.jsを利用して、重複除去処理の性能を比較してみましょう。</p>
+<h3>13.1 ベンチマークコード</h3>
+<p><code>benchmark.mjs</code>というファイルを作成します。</p>
+<pre><code>import { performance } from &quot;node:perf_hooks&quot;;
+
+function uniqueArray(items) {
+  const result = [];
+
+  for (const item of items) {
+    if (!result.includes(item)) {
+      result.push(item);
+    }
+  }
+
+  return result;
+}
+
+function uniqueSet(items) {
+  return [...new Set(items)];
+}
+
+function benchmark(fn, items, runs = 5) {
+  const times = [];
+
+  // ウォームアップ
+  fn(items);
+  fn(items);
+
+  for (let i = 0; i &lt; runs; i++) {
+    const start = performance.now();
+    const result = fn(items);
+    const end = performance.now();
+
+    if (result.length !== items.length) {
+      throw new Error(&quot;Unexpected result&quot;);
+    }
+
+    times.push(end - start);
+  }
+
+  times.sort((a, b) =&gt; a - b);
+
+  return times[Math.floor(times.length / 2)];
+}
+
+for (const size of [1000, 5000, 10000, 20000]) {
+  const items = Array.from(
+    { length: size },
+    (_, i) =&gt; i
+  );
+
+  console.log(`\nData size: ${size}`);
+
+  console.log(
+    &quot;Array:&quot;,
+    benchmark(uniqueArray, items).toFixed(3),
+    &quot;ms&quot;
+  );
+
+  console.log(
+    &quot;Set:&quot;,
+    benchmark(uniqueSet, items).toFixed(3),
+    &quot;ms&quot;
+  );
+}</code></pre>
+<p>ターミナルで実行します。</p>
+<pre><code>node benchmark.mjs
+</code></pre>
+<p>実行環境を記録しておくと、後から結果を比較しやすくなります。</p>
+<pre><code>node --version
+uname -m
+sysctl -n hw.ncpu
+</code></pre>
+<h3>13.2 確認すべきこと</h3>
+<p>データ件数が2倍、4倍になったときに、配列を利用した実装とSetを利用した実装の処理時間が、それぞれどのように増えるかを確認してください。</p>
+<svg viewBox="0 0 340 185" role="img" style="width:100%;height:auto"><path d="M38 18 V150 H320" stroke="currentColor" fill="none" opacity=".5"/><text x="35" y="153" font-size="9" text-anchor="end" fill="currentColor">0</text><text x="35" y="111.33333333333333" font-size="9" text-anchor="end" fill="currentColor">133</text><text x="35" y="69.66666666666666" font-size="9" text-anchor="end" fill="currentColor">267</text><text x="35" y="28" font-size="9" text-anchor="end" fill="currentColor">400</text><polyline fill="none" stroke="#2563eb" stroke-width="2" points="38,149.6875 131.33333333333331,142.1875 224.66666666666666,118.75 318,25"/><polyline fill="none" stroke="#0d9488" stroke-width="2" points="38,149.6875 131.33333333333331,148.4375 224.66666666666666,146.875 318,143.75"/><text x="38" y="164" font-size="9" fill="currentColor" text-anchor="middle">1,000</text><text x="131.33333333333331" y="164" font-size="9" fill="currentColor" text-anchor="middle">5,000</text><text x="224.66666666666666" y="164" font-size="9" fill="currentColor" text-anchor="middle">10,000</text><text x="318" y="164" font-size="9" fill="currentColor" text-anchor="middle">20,000</text></svg>
+<p><span style="color:#2563eb">●</span> O(n²)モデル　<span style="color:#0d9488">●</span> O(n)モデル</p>
+<small class="muted">1,000件での処理コストをそれぞれ1とした理論上の増加倍率。ベンチマークの実測結果ではない。</small>
+<p>実際の計測では、JITコンパイル、CPUキャッシュ、ガベージコレクション、バックグラウンドプロセスなどの影響を受けます。</p>
+<p>そのため、1回の計測結果だけで結論を出さず、複数回計測して中央値などを比較することが重要です。</p>
+<p>第1章と第3章で学習したCPUやメモリ階層の知識が、ここにつながります。</p></section>
+<section id="section-14"><h2>14. 実務における性能改善の考え方</h2><p>計算量の知識は、すべてのコードを最適化するためのものではありません。</p>
+<p>必要な場所を見極め、効果的に改善するためのものです。</p>
+<div>
+<svg viewBox="0 0 320 337" width="100%" role="img" style="max-width:100%;height:auto">
+    
+      <rect x="30" y="3" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="160" y="20" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">1. 問題を特定する</text>
+      <text x="160" y="35" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">画面が重い・APIが遅い</text>
+      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+    
+      <rect x="30" y="59" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="160" y="76" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">2. 処理時間を計測する</text>
+      <text x="160" y="91" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">Profiler・ログ・APM</text>
+      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+    
+      <rect x="30" y="115" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="160" y="132" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">3. ボトルネックを特定する</text>
+      <text x="160" y="147" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">CPU・I/O・メモリ</text>
+      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+    
+      <rect x="30" y="171" width="260" height="43" rx="6" fill="#2563eb" fill-opacity="0.13" stroke="#2563eb" stroke-opacity=".6"/>
+      <text x="160" y="188" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">4. アルゴリズムを分析する</text>
+      <text x="160" y="203" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">時間計算量・空間計算量</text>
+      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+    
+      <rect x="30" y="227" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="160" y="244" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">5. 実装を改善する</text>
+      <text x="160" y="259" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">データ構造・処理方法の変更</text>
+      <path stroke="currentColor" stroke-opacity=".45" fill="none"/>
+    
+      <rect x="30" y="283" width="260" height="43" rx="6" fill="#64748b" fill-opacity="0.06" stroke="#64748b" stroke-opacity=".6"/>
+      <text x="160" y="300" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">6. 再計測・回帰テスト</text>
+      <text x="160" y="315" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">性能と正確性の両方を確認</text>
+      
+    
+  </svg>
+</div>
+<p>例えば、APIのレスポンスに5秒かかっていて、そのうち4.9秒が外部APIの応答待ちだったとします。</p>
+<p>JavaScriptの計算処理をどれだけ効率化しても、短縮できる時間は最大0.1秒です。</p>
+<p>第1章で学習したCPUバウンドとI/Oバウンドを区別し、計算量の改善が有効な問題なのかを判断する必要があります。</p>
+<h3>AI生成コードのレビュー用チェックリスト</h3>
+<div class="group" style="padding:1rem;margin:1rem 0;border:1px solid #8b949e55;border-radius:.5rem">
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<small class="muted">確認済み 0/8</small>
+</div>
+</div>
+<p>Codexなどにコードレビューを依頼する際にも、この観点を明示することで、単なる構文や可読性のチェックにとどまらないレビューが可能になります。</p></section>
+<section id="section-15"><h2>15. よくある誤解・注意点</h2><table><thead><tr><th>よくある誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>O(1)なら必ず高速</td><td>入力サイズに依存しないだけで、処理自体が遅い場合もある</td></tr><tr><td>O(n)は常にO(n²)より速い</td><td>小規模データでは定数倍の影響で逆転することもある</td></tr><tr><td>Big Oは実行時間を表す</td><td>入力サイズに対する増加傾向を表す</td></tr><tr><td>ループが1つならO(n)</td><td>ループ内部の関数の計算量も考慮する</td></tr><tr><td>二重ループは必ずO(n²)</td><td>内側の反復回数や入力サイズによって異なる</td></tr><tr><td>二分探索はどんな配列にも使える</td><td>通常はソート済みである必要がある</td></tr><tr><td>Mapは必ずO(1)</td><td>実装や衝突などに依存する</td></tr><tr><td>最も計算量の小さい実装が最適</td><td>メモリ、可読性、保守性、実測性能も重要</td></tr><tr><td>非同期処理にすれば計算量が減る</td><td>非同期化だけでは計算量は減らない</td></tr></tbody></table>
+<p>特に注意したいのは、<strong>計算量が優れていることと、実際の実行時間が短いことは同義ではない</strong>という点です。</p>
+<p>例えば、連続したメモリ領域を走査する配列はCPUキャッシュを効率的に利用できるため、小規模なデータではハッシュテーブルより高速な場合があります。</p>
+<p>計算量は性能を評価する重要な指標ですが、唯一の指標ではありません。</p></section>
+<section id="glossary"><h2>16. 重要用語集</h2><table><thead><tr><th>用語</th><th>英語</th><th>意味</th></tr></thead><tbody><tr><td>アルゴリズム</td><td>Algorithm</td><td>問題を解決するための手順</td></tr><tr><td>計算量</td><td>Complexity</td><td>入力規模に対する計算資源の増加傾向</td></tr><tr><td>時間計算量</td><td>Time Complexity</td><td>必要な処理量の増加傾向</td></tr><tr><td>空間計算量</td><td>Space Complexity</td><td>必要な記憶領域の増加傾向</td></tr><tr><td>Big O記法</td><td>Big O Notation</td><td>計算量の漸近的な上界を表す記法</td></tr><tr><td>線形探索</td><td>Linear Search</td><td>順番に要素を比較する探索</td></tr><tr><td>二分探索</td><td>Binary Search</td><td>探索範囲を半分ずつ絞る探索</td></tr><tr><td>ソート</td><td>Sorting</td><td>データを一定の規則で整列する処理</td></tr><tr><td>安定ソート</td><td>Stable Sort</td><td>等しい要素の元の順序を維持するソート</td></tr><tr><td>分割統治法</td><td>Divide and Conquer</td><td>問題を分割し、個別に解決して統合する手法</td></tr><tr><td>再帰</td><td>Recursion</td><td>関数が自分自身を呼び出す仕組み</td></tr><tr><td>ピボット</td><td>Pivot</td><td>分割処理の基準となる値</td></tr><tr><td>償却計算量</td><td>Amortized Complexity</td><td>一連の操作全体から評価する1操作あたりの計算量</td></tr><tr><td>ボトルネック</td><td>Bottleneck</td><td>システム全体の性能を制約する部分</td></tr><tr><td>ベンチマーク</td><td>Benchmark</td><td>処理性能を計測・比較すること</td></tr><tr><td>トレードオフ</td><td>Trade-off</td><td>一方の改善に伴い、別のコストが増加する関係</td></tr></tbody></table></section>
+<section id="check"><h2>17. 理解度チェック</h2><p>全5問・100点満点。解答は提出後に確認できます。</p><p><strong>Q1（20点）</strong> 入力データ件数が10倍になった場合、O(n)とO(n²)のアルゴリズムでは、代表的な処理回数はそれぞれ何倍になりますか。また、Big O記法は何を表しているのでしょうか。</p>
+<p><strong>Q2（20点）</strong> 次のコードの時間計算量を求め、その理由を説明してください。</p><pre><code>for (const user of users) {
+  for (let i = 0; i &lt; 10; i++) {
+    console.log(user.id, i);
+  }
+}</code></pre>
+<p><strong>Q3（20点）</strong> 二分探索の時間計算量がO(log n)になる理由を説明してください。また、二分探索を使用するためには、データがどのような状態である必要がありますか。</p>
+<p><strong>Q4（20点）</strong> 次のコードの最悪時間計算量を、itemsの要素数をnとして求めてください。また、どのようなデータ構造を使用すれば改善できるか、その理由も説明してください。</p><pre><code>const result = [];
+
+for (const item of items) {
+  if (!result.includes(item)) {
+    result.push(item);
+  }
+}</code></pre>
+<p><strong>Q5（20点）</strong> 10万件のユーザーデータに対して、IDによる検索を繰り返すWebアプリがあります。現在は毎回Array.find()で検索しています。どのような改善方法が考えられますか。また、改善によって新たに発生するコストについても説明してください。</p><p><a href="../../tests/chapter/?quiz=chapter-005-quiz">理解度テストに進む</a></p><p>90〜100点：十分な理解、70〜89点：概ね理解、50〜69点：部分的な復習が必要、0〜49点：再学習推奨。</p></section>
+<section id="summary"><h2>18. 本日のまとめ</h2><p>本章で最も重要なのは、プログラムの性能を現在のデータ件数だけで判断せず、将来的なデータ増加まで考慮することです。</p>
+<div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>01</span>
+</div>
+<div>
+<p><strong>アルゴリズムとデータ構造</strong></p>
+<p>データをどのように保持し、どのように処理するかによって性能が決まる。</p>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>02</span>
+</div>
+<div>
+<p><strong>Big O記法</strong></p>
+<p>入力サイズが増えたときに、処理量がどのように増加するかを評価する。</p>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>03</span>
+</div>
+<div>
+<p><strong>探索アルゴリズム</strong></p>
+<p>線形探索、二分探索、ハッシュテーブルによる検索は、異なる特性と前提条件を持つ。</p>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>04</span>
+</div>
+<div>
+<p><strong>ソートアルゴリズム</strong></p>
+<p>分割統治法を活用することで、単純な二次時間の処理より効率的な整列が可能になる。</p>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>05</span>
+</div>
+<div>
+<p><strong>時間とメモリのトレードオフ</strong></p>
+<p>追加のメモリを使用して処理時間を削減できる場合がある。</p>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<span>06</span>
+</div>
+<div>
+<p><strong>実務での性能改善</strong></p>
+<p>計算量の分析と実際の性能計測を組み合わせ、ボトルネックを改善する。</p>
+</div>
+</div>
+</div>
+<p>AIが生成したコードをレビューするときには、次の3つの視点を持つようにしてください。</p>
+<p><strong>正しく動くか。保守しやすいか。データが増えても動き続けるか。</strong></p>
+<p>3つ目を評価するための基礎知識が、今回学習したアルゴリズムと計算量です。</p></section>
+<section id="references"><h2>19. 参考資料</h2><div>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MIT OpenCourseWare — Introduction to Algorithms</strong></p>
+<p>MITのアルゴリズム講義。計算量、探索、ソート、データ構造を体系的に学習できる。</p>
+<p><a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/">公式講義資料</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>NIST — Dictionary of Algorithms and Data Structures</strong></p>
+<p>米国国立標準技術研究所によるアルゴリズム・データ構造の用語辞典。</p>
+<p><a href="https://xlinux.nist.gov/dads/">公式サイト</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>MDN — Array.prototype.sort()</strong></p>
+<p>JavaScriptのソートの挙動、比較関数、安定性についての解説。</p>
+<p><a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Array/sort">日本語ドキュメント</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>ECMAScript Language Specification</strong></p>
+<p>JavaScriptの配列、Map、Setなどの正式な仕様。</p>
+<p><a href="https://tc39.es/ecma262/">ECMAScript公式仕様</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>V8 — Getting things sorted in V8</strong></p>
+<p>JavaScriptエンジンにおけるソートアルゴリズムの実装に関する技術解説。</p>
+<p><a href="https://v8.dev/blog/array-sort">V8公式ブログ</a></p>
+</div>
+</div>
+<hr>
+<div style="display:flex;flex-wrap:wrap;gap:0.7rem;align-items:center">
+<div>
+<p><strong>Node.js — Performance measurement APIs</strong></p>
+<p>JavaScriptの処理時間を計測するための公式APIリファレンス。</p>
+<p><a href="https://nodejs.org/api/perf_hooks.html">Node.js公式ドキュメント</a></p>
+</div>
+</div>
+</div>
+<p>本章は確立されたコンピュータサイエンスの基礎理論を中心としているため、新規のWeb調査は実施していません。ベンチマークコードの実機計測も未実施であり、教材内の処理時間や比較グラフは理論モデルとして掲載しています。</p></section>
+<section id="next"><h2>次回予告</h2><p>第6章 OSの役割と内部構造</p></section>
+</template>
 </body>
 </html>
