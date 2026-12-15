@@ -72,5 +72,26 @@
       "chapter-005"
     ],
     "quizId": "column-003-quiz"
+  },
+  {
+    "id": "column-006",
+    "title": "Column 006｜CSS Container Queries — 画面幅からコンポーネントの文脈へ",
+    "category": "フロントエンド",
+    "status": "published",
+    "path": "columns/column-006/",
+    "description": "サイズ・スタイル・スクロール状態のクエリを比較し、再利用可能なUIの設計と段階的な導入を学びます。",
+    "difficulty": 3,
+    "readingMinutes": 8,
+    "publishedAt": "2026-12-15",
+    "createdAt": "2026-12-15",
+    "tags": [
+      "CSS",
+      "Container Queries",
+      "Baseline",
+      "レスポンシブ",
+      "コンポーネント"
+    ],
+    "relatedChapters": [],
+    "quizId": "column-006-quiz"
   }
 ]

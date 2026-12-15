@@ -640,5 +640,132 @@
         "explanation": "同期I/Oは呼び出し元のイベントループを止め、他の要求の処理を遅らせる。非同期APIと同時実行数の制限を使い、メモリ・FD・ストレージ負荷とレイテンシを計測する。"
       }
     ]
+  },
+  {
+    "id": "column-006-quiz",
+    "chapterId": "column-006",
+    "title": "Column 006 理解度チェック",
+    "questions": [
+      {
+        "id": "column-006-quiz-q1",
+        "type": "single",
+        "topic": "サイズクエリ",
+        "prompt": "カードが同じ画面内で異なる親幅に適応するには？",
+        "options": [
+          {
+            "id": "a",
+            "label": "メディアクエリだけ"
+          },
+          {
+            "id": "b",
+            "label": "祖先をコンテナーとして登録する"
+          },
+          {
+            "id": "c",
+            "label": "画面幅を固定する"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "親の寸法を条件にするため、問い合わせ可能な祖先を登録します。"
+      },
+      {
+        "id": "column-006-quiz-q2",
+        "type": "single",
+        "topic": "包含",
+        "prompt": "inline-size containmentの目的は？",
+        "options": [
+          {
+            "id": "a",
+            "label": "子の内在サイズへの依存を制限する"
+          },
+          {
+            "id": "b",
+            "label": "全要素の高さを固定する"
+          },
+          {
+            "id": "c",
+            "label": "ネットワークを高速化する"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "親のインライン寸法と子の表示の循環依存を抑えます。"
+      },
+      {
+        "id": "column-006-quiz-q3",
+        "type": "single",
+        "topic": "スタイル",
+        "prompt": "本稿のスタイルクエリで対象にしたものは？",
+        "options": [
+          {
+            "id": "a",
+            "label": "HTTPヘッダー"
+          },
+          {
+            "id": "b",
+            "label": "任意のDOMイベント"
+          },
+          {
+            "id": "c",
+            "label": "祖先のカスタムプロパティ"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "カスタムプロパティの値を条件にします。"
+      },
+      {
+        "id": "column-006-quiz-q4",
+        "type": "single",
+        "topic": "互換性",
+        "prompt": "Baseline Widely availableが意味するものは？",
+        "options": [
+          {
+            "id": "a",
+            "label": "全サイトが採用済み"
+          },
+          {
+            "id": "b",
+            "label": "主要ブラウザーで一定期間利用可能"
+          },
+          {
+            "id": "c",
+            "label": "すべての古い端末で動作"
+          }
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "ブラウザー対応の指標で、採用率や全端末の保証ではありません。"
+      },
+      {
+        "id": "column-006-quiz-q5",
+        "type": "single",
+        "topic": "責務分担",
+        "prompt": "Canvasの再描画をサイズ変化に合わせたい場合は？",
+        "options": [
+          {
+            "id": "a",
+            "label": "CSSだけで必ず実現できる"
+          },
+          {
+            "id": "b",
+            "label": "サイズを固定する"
+          },
+          {
+            "id": "c",
+            "label": "ResizeObserverなどを検討する"
+          }
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "描画処理などの命令的な振る舞いにはJSが必要な場合があります。"
+      }
+    ]
   }
 ]

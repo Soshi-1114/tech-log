@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="サイズ・スタイル・スクロール状態のクエリを比較し、再利用可能なUIの設計と段階的な導入を学びます。">
+<title>Column 006｜CSS Container Queries — 画面幅からコンポーネントの文脈へ | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js?v=columns-1"></script>
+</head>
+<body data-page="column-006">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>Column 006｜CSS Container Queries — 画面幅からコンポーネントの文脈へ</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="introduction"><h2>01. 概要：同じ画面でも異なる幅</h2><p>デスクトップの画面が1440pxでも、サイドバーのカードは280pxしか使えないことがあります。画面幅だけでカードのレイアウトを決めると、メイン領域とサイドバーで同じコンポーネントを再利用できません。Container Queriesは親側の文脈に応じて子要素の表示を変えるCSSの仕組みです。今回の主題は位置決めではなく、コンポーネントの適応条件をどこに置くかです。</p><p>2025年8月にはサイズクエリがBaseline Widely availableとなり、2026年5月にはカスタムプロパティを対象とするスタイルクエリがBaseline Newly availableになりました。スクロール状態のクエリはChrome 133で導入されましたが、同等の互換性を仮定してはいけません。</p></section>
+<section id="background"><h2>02. なぜ注目されるのか</h2><p>コンポーネント指向の設計では、カードを検索結果、ランキング、サイドバーなどに配置します。従来は配置先ごとにクラスを渡すか、ResizeObserverで要素のサイズを計測して状態を更新することがありました。前者は配置先への依存を増やし、後者はイベント処理と状態同期を必要とします。CSSで表現できる見た目の条件なら、ブラウザーのレイアウト機構に委ねることで責務を整理できます。</p><p>ただし、データ取得や表示件数そのものを変えるなど、アプリケーションの振る舞いは引き続きJavaScriptの責務です。メディアクエリも画面全体のレイアウトや利用者の設定を扱うために必要です。</p></section>
+<section id="internals"><h2>03. 内部の仕組み：コンテナーと問い合わせ</h2><p>サイズクエリでは祖先要素を <code>container-type: inline-size</code> で登録し、子孫側で <code>@container</code> を使用します。ブラウザーは対象の祖先を選択し、そのインライン方向の寸法に条件を適用します。横書きならインライン方向は通常横幅です。名前を付ければネストしたコンテナーの選択を明示できます。</p><figure><svg viewBox="0 0 340 180" width="340" role="img" aria-labelledby="cq-diagram"><title id="cq-diagram">同じカードが親の幅に応じて異なる配置になる</title><g fill="none" stroke="currentColor"><rect x="8" y="20" width="110" height="140" rx="5"/><rect x="132" y="20" width="200" height="140" rx="5"/><rect x="20" y="55" width="86" height="45"/><rect x="145" y="55" width="70" height="75"/><path d="M20 112h86m-86 12h70m155-55h84m-84 15h70m-70 15h80"/></g><g fill="currentColor" font-size="12" text-anchor="middle"><text x="63" y="40">狭い親</text><text x="232" y="40">広い親</text><text x="63" y="150">縦配置</text><text x="232" y="150">横配置</text></g></svg><figcaption>概念図：画面幅が同じでも親の幅で結果が変わる。</figcaption></figure><p>サイズ包含は循環依存を防ぐために重要です。子の表示が親の幅を変え、その幅によって子の表示がまた変わると、安定した計算ができない場合があります。inline-size containmentはインライン方向の内在サイズ計算を制限します。幅が子の内容だけで決まるラッパーでは意図しない縮小が起こることがあるので、親のグリッドやフレックスの割り当てを確認します。両軸のsize containmentでは高さにも注意が必要です。</p></section>
+<section id="examples"><h2>04. 実装例と動作教材</h2><p>基本形を縦配置にし、十分な幅を得たときだけ横配置にします。未対応環境でも内容は読めます。</p><pre><code>.card-host { container: product / inline-size; }
+.product-card { display: grid; gap: 1rem; }
+@container product (min-width: 360px) {
+  .product-card { grid-template-columns: 1fr 2fr; }
+}</code></pre><p>以下の教材はブラウザー自身がCSSを評価します。選択肢で親の最大幅を変えます。狭い画面では実際の利用可能幅が優先されるため、広い設定でも縦配置になることがあります。</p><style>.cq6-demo{min-width:0;max-width:100%}.cq6-demo .cq6-host{container:cq6 / inline-size;max-width:100%;width:280px;margin-block:1rem;border:1px solid currentColor;padding:8px}.cq6-demo:has(#cq6-wide:checked) .cq6-host{width:540px}.cq6-demo .cq6-card{display:grid;gap:8px;min-width:0}.cq6-demo .cq6-image{background:var(--tint);min-height:72px;display:grid;place-items:center}.cq6-demo label{display:inline-block;margin-right:12px}@container cq6 (min-width:360px){.cq6-demo .cq6-card{grid-template-columns:1fr 2fr}}</style><form class="cq6-demo"><fieldset><legend>親コンテナーの幅</legend><label><input type="radio" name="cq6-width" checked>280px</label><label><input type="radio" name="cq6-width" id="cq6-wide">540px</label><button type="reset">リセット</button></fieldset><div class="cq6-host"><div class="cq6-card"><div class="cq6-image">画像領域</div><div><strong>地域データカード</strong><p>人口や面積を表示する例。親の幅が360px以上なら横配置になります。</p></div></div></div></form><p>コンテナー相対単位 <code>cqi</code> は問い合わせ可能なコンテナーのインライン寸法の1%です。余白などを親の幅に連動させられますが、文字サイズをこれだけで指定するとズームや利用者の設定を尊重しにくくなります。remと組み合わせ、拡大時に文字が欠けないか検証しましょう。</p></section>
+<section id="style-state"><h2>05. サイズ以外のクエリ</h2><h3>スタイルクエリ</h3><p>親のカスタムプロパティを条件にして子の表示を変更します。例えば親が密度をcompactに指定すると、子の余白を狭める設計が可能です。任意のCSSプロパティをすべて問い合わせられるという意味ではありません。</p><pre><code>.sidebar { container-name: density; --density: compact; }
+@container density style(--density: compact) {
+  .product-card { gap: .5rem; }
+}</code></pre><h3>スクロール状態クエリ</h3><p>sticky要素が端に張り付いたか、スクロールスナップ位置にあるか、特定方向にスクロールできるかを条件にできます。Chromeの2025年1月15日の発表ではChrome 133での導入が説明されています。たとえばヘッダーが張り付いたときだけ内側の要素に影を付ける用途です。影など装飾的な変化を優先し、サイズを変えてスクロール位置が不安定にならないようにします。</p><pre><code>.sticky { position: sticky; top: 0; }
+@supports (container-type: scroll-state) {
+  .sticky { container-type: scroll-state; }
+  @container scroll-state(stuck: top) {
+    .sticky-content { box-shadow: 0 2px 8px #0003; }
+  }
+}</code></pre></section>
+<section id="comparison"><h2>06. 従来技術との違い</h2><table><thead><tr><th>手法</th><th>条件</th><th>用途</th></tr></thead><tbody><tr><td>Media Queries</td><td>ビューポートや利用者設定</td><td>ページ全体の構成</td></tr><tr><td>Container size</td><td>祖先の寸法</td><td>カードの配置</td></tr><tr><td>Container style</td><td>祖先のカスタムプロパティ</td><td>密度や文脈別の装飾</td></tr><tr><td>Scroll-state</td><td>スクロールに関わる状態</td><td>補助的な視覚表現</td></tr><tr><td>ResizeObserver</td><td>要素サイズの変化通知</td><td>Canvas再描画などの処理</td></tr></tbody></table><p>メリットは配置先への依存とJSの状態同期を減らせることです。一方、包含によるサイズ計算の変化、ネスト時の対象選択、ブラウザー互換性という新しい考慮事項が生じます。CSSに置き換えるだけで必ず描画が高速化するという測定結果は本稿では示していません。</p></section>
+<section id="maturity"><h2>07. 普及状況と成熟度</h2><p>web.devの2025年9月11日付の月次報告によれば、サイズクエリは2023年に主要エンジンで利用可能になり、2025年8月にBaseline Widely availableへ到達しました。2026年5月の報告ではスタイルクエリがNewly availableとされています。Baselineは機能のブラウザー対応を表す指標で、実際のサイト採用率ではありません。古いWebViewや企業端末まで保証するものでもありません。</p><p>スクロール状態クエリは段階的な拡張として扱い、未対応でも基本機能が成立するように設計します。本稿では2026年12月15日時点の全ブラウザーのバージョン別対応表や国内採用率は確認していません。</p></section>
+<section id="practice"><h2>08. 実務・個人開発への応用</h2><p>自治体のランキングカードをメイン一覧と地図のサイドパネルで共用するケースを考えます。外側のラッパーをコンテナーにし、カード自身は表示幅だけでレイアウトを決めます。データの取得・選択・地図との連動は既存のアプリケーション層に残します。これは設計例であり、特定サービスの現行実装を調査した結果ではありません。</p><p>導入は、まずカード一種類で始め、狭い親・広い親・長い日本語ラベル・200%ズーム・キーボード操作・ダークモードを確認します。DevToolsでコンテナーの境界と適用された条件を確認し、既存のResizeObserverが視覚調整だけを担当していた場合に限って削除を検討します。レイアウト変更前後の性能はPerformanceパネルで計測し、推測で高速化を断定しないことが重要です。</p></section>
+<section id="outlook"><h2>09. エンジニアへの影響と今後の展望</h2><p>設計上の判断として、ページの文脈はメディアクエリ、コンポーネントの文脈はコンテナークエリ、業務ロジックはJSという分離を推奨します。将来はブラウザーが管理する状態をCSSから参照する機能が増え、見た目のためだけのJSが減る可能性があります。これは予測であり、すべてのUIをCSSだけで実装できるという主張ではありません。</p><p>関連基礎知識はCSSのカスケード、包含ブロック、内在サイズ、論理プロパティ、レイアウトと描画の違いです。コンポーネントの再利用性は、抽象化の境界をどこに置くかという設計問題でもあります。</p></section>
+<section id="check"><h2>10. 理解度チェック</h2><p>サイズ包含、クエリ対象、互換性、JSとの責務分担を5問で確認します。採点は既存のテスト機能を使用します。</p></section>
+<section id="references"><h2>11. 参考資料</h2><ul><li><a href="https://web.dev/blog/baseline-digest-aug-2025">web.dev — August 2025 Baseline monthly digest</a>（2025-09-11）</li><li><a href="https://web.dev/articles/baseline-in-action-container-queries">web.dev — Container queries and units in action</a>（2025-10-23）</li><li><a href="https://web.dev/blog/baseline-digest-may-2026">web.dev — May 2026 Baseline monthly digest</a>（2026年5月分）</li><li><a href="https://developer.chrome.com/blog/css-scroll-state-queries">Chrome for Developers — CSS scroll-state()</a>（2025-01-15）</li><li><a href="https://web.dev/learn/css/container-queries">web.dev — Learn CSS: Container queries</a>（継続更新資料）</li></ul></section><section id="editorial"><h2>12. 編集後記</h2><p>新しいCSSを覚えること以上に、表示の判断をどの層が担うべきかを考えることが重要です。まずは一つのカードを複数の親に置いて試してください。本稿の教材は概念実験であり、独自の性能ベンチマークではありません。</p></section>
+</template>
+</body>
+</html>
