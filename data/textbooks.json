@@ -148,9 +148,28 @@
   {
     "id": "chapter-007",
     "chapter": 7,
-    "title": "第7章",
+    "title": "プロセスとスレッド",
     "category": "os",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-007/",
+    "description": "プロセスとスレッド、並行・並列処理、CPUスケジューリング、同期とNode.jsの性能調査を学ぶ。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-16",
+    "tags": [
+      "PID",
+      "スレッド",
+      "並行処理",
+      "スケジューリング",
+      "コンテキストスイッチ",
+      "Node.js"
+    ],
+    "relatedChapters": [
+      "chapter-003",
+      "chapter-005",
+      "chapter-006"
+    ],
+    "quizId": "chapter-007-quiz"
   },
   {
     "id": "chapter-008",
