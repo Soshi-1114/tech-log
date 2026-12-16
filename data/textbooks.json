@@ -174,9 +174,29 @@
   {
     "id": "chapter-008",
     "chapter": 8,
-    "title": "第8章",
+    "title": "仮想メモリとメモリ管理",
     "category": "os",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-008/",
+    "description": "仮想アドレス、ページテーブル、TLB、ページフォルト、スワップとNode.jsのメモリ調査を学ぶ。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-17",
+    "tags": [
+      "仮想メモリ",
+      "MMU",
+      "TLB",
+      "ページフォルト",
+      "RSS",
+      "GC",
+      "Node.js"
+    ],
+    "relatedChapters": [
+      "chapter-003",
+      "chapter-006",
+      "chapter-007"
+    ],
+    "quizId": "chapter-008-quiz"
   },
   {
     "id": "chapter-009",
