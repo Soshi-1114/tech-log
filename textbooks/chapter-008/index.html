@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>仮想メモリとメモリ管理 | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js"></script>
+</head>
+<body data-page="chapter-008">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>仮想メモリとメモリ管理</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="objectives"><h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> 仮想アドレスと物理アドレスを区別する</label></p>
+<p><label><input type="checkbox" data-goal="goal-02"> ページテーブル・MMU・TLBの役割を説明する</label></p>
+<p><label><input type="checkbox" data-goal="goal-03"> ページフォルトとスワップの関係を理解する</label></p>
+<p><label><input type="checkbox" data-goal="goal-04"> スタック・ヒープ・GC・RSSを区別する</label></p>
+<p><label><input type="checkbox" data-goal="goal-05"> macOS・Linux・Node.jsでメモリ問題を調査する</label></p>
+</section>
+<section id="recap"><h2>前回の復習</h2>
+<p>第7章ではプロセスが資源と保護の単位であり、スレッドが実行の単位であることを学びました。同一プロセスのスレッドはアドレス空間を共有します。今回はそのアドレス空間がどのように実現されるかを扱います。第3章のキャッシュと局所性も重要です。CPUキャッシュはデータを高速に参照するための仕組みですが、今回登場するTLBはアドレス変換結果をキャッシュします。</p><p>ブラウザとNode.jsが同じ数値のアドレスを使用しても、互いのデータが壊れないのはなぜでしょうか。また、16GBのRAMを搭載したPCで、それ以上の仮想アドレス空間を扱えるのはなぜでしょうか。この二つの疑問を軸に理解しましょう。</p>
+</section>
+<section id="foundations"><h2>基礎知識</h2>
+<h3>アドレス空間と物理メモリ</h3><p>CPUがプログラムの命令を実行するとき、ロードやストアで指定するアドレスは通常、仮想アドレスです。MMU（Memory Management Unit）がOSの設定した変換情報を使って物理アドレスへ変換します。仮想アドレスはプロセスから見える位置、物理アドレスはハードウェア側の位置です。仮想アドレスの範囲すべてにRAMが割り当てられているわけではありません。</p><p>仮想アドレス空間には実行コード、静的データ、ヒープ、共有ライブラリ、メモリマップ、スタックなどが配置されます。配置順やアドレスはOS、アーキテクチャ、ASLRなどによって異なります。JavaScriptのオブジェクトの配置はランタイムが管理するため、ソースコードの変数宣言だけで物理配置を決めることはできません。</p><table><thead><tr><th>概念</th><th>役割</th></tr></thead><tbody><tr><td>仮想ページ</td><td>仮想空間を一定サイズで分割した単位</td></tr><tr><td>物理フレーム</td><td>物理メモリ側の対応する単位</td></tr><tr><td>ページテーブル</td><td>変換先、存在状態、アクセス権などを管理</td></tr><tr><td>MMU</td><td>アドレス変換と権限検査を行うハードウェア</td></tr><tr><td>TLB</td><td>変換結果のキャッシュ</td></tr></tbody></table><p>ページサイズは環境によって異なります。4 KiBは典型例ですが、Apple SiliconのmacOSでは16 KiBが使われる環境もあります。実機では getconf PAGESIZE で確認します。巨大ページを使う構成もあり、ページサイズを固定値として実装に埋め込まないことが重要です。</p>
+</section>
+<section id="background"><h2>技術が生まれた背景</h2>
+<p>物理アドレスを直接使う方式では、複数のプログラムを配置するときに衝突を避ける必要があり、連続した空き領域が不足すると配置が難しくなります。さらに、誤ったポインタが他のプログラムやOSのデータを書き換える危険があります。</p><p>仮想メモリは、プログラムが見るアドレスと実際の配置を分離します。ページ単位で非連続な物理領域を割り当てられ、プロセスごとに異なる変換を設定できます。アクセス権を設定すれば読み取り専用のコードや実行禁止のデータも表現できます。共有ライブラリの読み取り専用ページを複数プロセスで共有することも可能です。</p><p>この抽象化は容量の拡張だけではありません。保護、共有、遅延割当、ファイルのマッピングを統一的に扱う基盤です。ページングによって外部断片化の問題は軽減されますが、ページ末尾の未使用領域やページテーブル自体のコストは残ります。</p>
+</section>
+<section id="internals"><h2>内部構造・動作原理</h2>
+<h3>1. ページ番号とオフセット</h3><p>4 KiB（4096バイト）のページを仮定します。仮想アドレスの下位12ビットがページ内オフセット、それより上が仮想ページ番号です。0x3123ならページ番号3、オフセット0x123です。ページ3が物理フレーム10に対応すれば、物理アドレスは0xA123になります。オフセットは変換しても変わりません。</p><p>一般に、ページサイズPに対してページ番号は floor(address / P)、オフセットは address % P です。物理アドレスは frame × P + offset になります。実機のアドレス幅や巨大ページを無視した教育用モデルです。</p><h3>2. ページテーブルとTLB</h3><p>広大な仮想空間に対して全ページのエントリを一つの配列に用意すると、未使用領域にも管理コストがかかります。多段ページテーブルはアドレスのビット列を複数の索引に分け、必要な下位テーブルだけを確保します。具体的な段数や形式はCPUとOSに依存します。</p><p>毎回テーブルをたどるとメモリアクセスが増えるため、CPUはTLBに最近の変換を保持します。TLBヒットなら変換を再利用でき、ミスならページテーブルを参照します。ハードウェアによるページウォークやソフトウェアによる処理など実装差があります。プロセス切替時にはアドレス空間識別子（ASID等）や無効化によって別の空間の変換を誤用しないようにします。</p><h3>3. ページフォルト</h3><p>ページが未配置、またはアクセス権を満たさない場合などにCPUは例外を発生させ、カーネルへ制御を移します。OSはアクセスが正当か確認します。正当な未配置ページならゼロ初期化、ファイルからの読み込み、コピーオンライトなどを行って変換を更新し、命令を再開できます。不正なアクセスならプロセスにシグナルなどで通知します。</p><p>Linuxの観測では、ストレージI/Oを必要としないフォルトをminor、必要とするものをmajorとして区別できます。TLBミスはページフォルトと同義ではなく、ページフォルトも必ず異常終了やスワップを意味するわけではありません。</p><h3>4. デマンドページングとコピーオンライト</h3><p>領域を予約しても、すぐ全ページを物理メモリに配置するとは限りません。最初のアクセスでページを用意する方式はデマンドページングです。大きな領域を確保した直後と全領域を書き込んだ後ではRSSが異なる場合があります。</p><p>コピーオンライトでは複数のマッピングが同じ物理ページを読み取り専用で共有し、書き込み時に必要なコピーを作ります。fork後のメモリ利用を効率化できます。ただし書き込みが増えればコピーのコストも増えます。Node.jsのchild_process.forkはPOSIX forkそのものと同義ではない点に注意してください。</p><h3>5. 回収、圧縮、スワップ</h3><p>物理メモリが不足するとOSは再利用可能なページを回収します。変更されていないファイル由来のページは破棄して必要時に再読込できます。匿名メモリなどはスワップ領域への退避が必要になることがあります。macOSはメモリ圧縮も利用します。圧縮にはCPUコストがあり、ストレージへの退避はRAMアクセスより大きな遅延を生み得ます。</p><p>作業集合（一定期間に頻繁にアクセスするページの集合）が利用可能なRAMを大きく超えると、回収と再読み込みを繰り返すスラッシングが起きることがあります。スワップ使用量がゼロでないだけでは現在の性能問題を断定できません。入出力の増加、メモリ圧力、応答時間の相関を見ます。</p>
+</section>
+<section id="diagrams"><h2>図解</h2>
+<h3>アドレス変換の流れ</h3><svg viewBox="0 0 340 250" role="img" aria-label="仮想アドレスからTLB、ページテーブルを通じて物理アドレスへ変換する概念図" style="width:100%;max-width:520px;height:auto"><g fill="none" stroke="currentColor"><rect x="45" y="10" width="250" height="36" rx="5"/><rect x="45" y="70" width="250" height="36" rx="5"/><rect x="5" y="132" width="155" height="40" rx="5"/><rect x="180" y="132" width="155" height="40" rx="5"/><rect x="45" y="202" width="250" height="36" rx="5"/><path d="M170 46 V70 M170 106 V118 H82 V132 M170 118 H257 V132 M82 172 V187 H170 V202 M257 172 V187 H170"/></g><g fill="currentColor" text-anchor="middle" font-size="12"><text x="170" y="32">仮想アドレス 0x3123</text><text x="170" y="92">MMU：ページ番号3＋オフセット</text><text x="82" y="148">TLBヒット</text><text x="82" y="163">フレーム10</text><text x="257" y="148">TLBミス</text><text x="257" y="163">ページテーブル参照</text><text x="170" y="224">物理アドレス 0xA123</text></g></svg><p>図は変換が成功する場合です。ページが未配置または権限違反ならページフォルト処理に移ります。</p><h3>ページ変換シミュレーター</h3><p>4 KiBページ、仮想ページ0〜7の単純化モデルです。アドレスを変えてページ番号とオフセットを観察してください。未配置ページはフォルトと表示します。実際のMMUの速度を測定するものではありません。</p><div data-simulation="page-translation"></div><h3>メモリ指標の関係</h3><table><thead><tr><th>指標</th><th>意味</th></tr></thead><tbody><tr><td>仮想サイズ</td><td>予約・マップされた仮想領域。全量がRAMにあるとは限らない</td></tr><tr><td>RSS</td><td>現在物理メモリに常駐するページの量。共有ページの重複計上に注意</td></tr><tr><td>heapUsed</td><td>V8が使用しているヒープ量</td></tr><tr><td>external</td><td>JavaScriptオブジェクトに関連するC++側のメモリ等</td></tr></tbody></table>
+</section>
+<section id="examples"><h2>コード例・コマンド例</h2>
+<h3>macOSで観察する</h3><pre><code>getconf PAGESIZE
+vm_stat
+sysctl vm.swapusage
+memory_pressure
+ps -o pid,rss,vsz,comm -p $$</code></pre><p>vm_statの先頭にはページサイズが表示されます。ページ数をバイトへ換算するときはこの値を使います。psのRSSとVSZは通常KiB単位ですが、環境のmanページで確認してください。アクティビティモニタのメモリプレッシャーも確認します。memory_pressureは引数なしの観測に留め、負荷生成オプションは使いません。</p><h3>Linuxで観察する</h3><pre><code>getconf PAGESIZE
+free -h
+vmstat 1 5
+cat /proc/self/status
+cat /proc/meminfo</code></pre><p>freeのavailableは新規処理に利用できるメモリの推定です。freeが少ないことだけで不足と判断しないでください。vmstatのsi/soはスワップ入出力の観測に使えます。最初の行は起動後の平均を含むため後続行も確認します。/proc/selfは読み取るプロセス自身を指します。対象アプリは/proc/PID/statusで確認します。</p><h3>JavaScriptでアドレス変換を再現する</h3><pre><code>const pageSize = 4096;
+const table = new Map([[3, 10], [4, 2]]);
+function translate(address) {
+  const page = Math.floor(address / pageSize);
+  const offset = address % pageSize;
+  const frame = table.get(page);
+  if (frame === undefined) return null;
+  return frame * pageSize + offset;
+}
+console.log(translate(0x3123).toString(16)); // a123
+console.log(translate(0x5000)); // null</code></pre><p>これは教育用の整数計算です。実際の64ビットアドレスをJavaScriptのNumberやビット演算でそのまま扱うと精度や32ビット変換の問題が起きます。必要ならBigIntを使用します。</p><h3>Node.jsのメモリ指標を比較する</h3><pre><code>function report(label) {
+  const m = process.memoryUsage();
+  console.log(label, Object.fromEntries(
+    Object.entries(m).map(([k,v]) =&gt; [k, (v / 1048576).toFixed(1)])
+  ));
+}
+report('before');
+const buffers = Array.from({length: 8},
+  () =&gt; Buffer.alloc(1024 * 1024, 1));
+report('allocated');
+console.log(buffers.length);</code></pre><p>8 MiBのBufferを確保して各指標の変化を観察します。arrayBuffersはexternalに含まれるため足し合わせないでください。RSSの変化はアロケータやOSに依存し、正確に8 MiB増える保証はありません。実行結果は実測であり、ここでは固定の数値を予告しません。</p><h3>スタックとヒープ</h3><pre><code>function makeCounter() {
+  let count = 0;
+  return () =&gt; ++count;
+}
+const counter = makeCounter();
+console.log(counter(), counter()); // 1 2</code></pre><p>関数呼び出しには実行フレームが必要です。一方、クロージャが参照する状態は関数終了後も生存できます。V8の最適化やGCが実際の配置を決めるため、ローカル変数は必ずスタック、オブジェクトは必ず特定のヒープ位置という単純化は正確ではありません。</p>
+</section>
+<section id="practice"><h2>実務での活用方法</h2>
+<h3>ケース1：APIのRSSが増え続ける</h3><p>まず同じ負荷条件で時系列を記録します。heapUsed、heapTotal、external、arrayBuffers、RSS、リクエスト数、同時処理数、GCの頻度を観測します。ヒープがGC後にも増え続けるなら保持されたオブジェクトを疑い、ヒープスナップショットの差分で保持経路を調べます。外部メモリが増えるならBufferやネイティブライブラリを確認します。RSSだけが高止まりする場合はアロケータが領域をOSへすぐ返さないことや断片化も候補です。</p><p>ヒープスナップショット取得は一時的な停止や追加メモリを伴うため、本番の余裕がないプロセスでは慎重に扱います。スナップショットには機密データが含まれる可能性があるので公開リポジトリへ保存しません。</p><h3>ケース2：画像処理のピークメモリ</h3><p>圧縮された画像ファイルが5 MBでも、展開後のRGBA画像が4000×3000ピクセルなら単純計算で48 MBです。10枚を同時に展開すれば画像バッファだけで480 MBになり、追加コピーやライブラリの作業領域は別です。ファイルサイズだけでメモリ予算を決めるのは危険です。</p><p>入力サイズとピクセル数を制限し、同時処理数を有界にし、可能ならストリーミング処理を使います。Promise.allは並行処理数を自動で制限しません。CPU処理をworkerに分離しても、プロセス全体のメモリ消費が減るとは限りません。</p><h3>ケース3：フロントエンドのメモリリーク</h3><p>SPAで画面遷移を繰り返すたびにメモリが増える場合、解除されていないイベントリスナー、タイマー、購読、無制限キャッシュを調べます。Reactではeffectのcleanupが必要な資源をレビューします。DevToolsで同じ操作を反復し、GC後のヒープやDetached DOMの保持経路を比較します。一時的なピークだけでリークとは判断しません。</p><h3>ケース4：コンテナのOOM</h3><p>ホストに空きメモリがあっても、コンテナのメモリ上限に達すればOOMが起こり得ます。Linux cgroup v2ではmemory.current、memory.max、memory.eventsなどを確認します。Node.jsの--max-old-space-sizeはV8のold generationの上限であり、プロセス全体のRSS上限ではありません。外部メモリや他の領域の余裕を確保し、負荷試験で確認します。</p>
+</section>
+<section id="cautions"><h2>よくある誤解・注意点</h2>
+<table><thead><tr><th>誤解</th><th>正しい理解</th></tr></thead><tbody><tr><td>仮想サイズ＝RAM使用量</td><td>予約と常駐は別</td></tr><tr><td>TLBミス＝ディスクアクセス</td><td>ページテーブル参照だけで解決することがある</td></tr><tr><td>ページフォルト＝バグ</td><td>遅延割当など正常な処理でも起こる</td></tr><tr><td>GCがあればリークしない</td><td>不要な参照が残れば回収されない</td></tr><tr><td>RSSが減らない＝リーク</td><td>アロケータや共有領域も考慮する</td></tr><tr><td>スワップを無効化すれば速い</td><td>負荷やOSによってOOMリスクが増える</td></tr></tbody></table><p>AI生成コードのレビューでは、入力の上限、配列への全件蓄積、Bufferのコピー、キャッシュの寿命、非同期処理の同時実行数を確認します。性能改善は単一の指標ではなく、同条件の負荷試験でスループット、p95/p99遅延、メモリピーク、エラー率を比較します。</p>
+</section>
+<section id="glossary"><h2>重要用語集</h2>
+<dl><dt>MMU</dt><dd>アドレス変換とアクセス権検査を担うハードウェア。</dd><dt>TLB</dt><dd>最近のアドレス変換を保持するキャッシュ。</dd><dt>ページフォルト</dt><dd>ページの状態や権限に応じてOSの処理を必要とする例外。</dd><dt>デマンドページング</dt><dd>必要になったページを配置する方式。</dd><dt>コピーオンライト</dt><dd>共有ページを変更するときにコピーする方式。</dd><dt>RSS</dt><dd>常駐メモリ量。</dd><dt>作業集合</dt><dd>一定期間に頻繁に参照されるページ集合。</dd><dt>スラッシング</dt><dd>ページ回収・再読み込みが頻発し処理が進みにくくなる状態。</dd><dt>GC</dt><dd>到達不能なオブジェクトなどを回収するランタイムの仕組み。</dd><dt>OOM</dt><dd>メモリ不足により割当失敗やプロセス終了が発生する状態。</dd></dl>
+</section>
+<section id="check"><h2>理解度チェック</h2>
+<p>全5問・各20点。提出後に模範解答と採点基準を確認してください。</p><p><strong>Q1</strong> 仮想アドレス空間を使う理由を、隔離と物理メモリの利用効率の観点から説明してください。</p><p><strong>Q2</strong> 4 KiBページで仮想アドレス0x3123のページ番号とオフセットは？ そのページが物理フレーム0xAに対応するとき物理アドレスは？</p><p><strong>Q3</strong> TLBミスとページフォルトの違いを説明してください。</p><p><strong>Q4</strong> Node.jsでheapUsedがほぼ一定なのにRSSとexternalが増える場合、何を疑い、どう確認しますか？</p><p><strong>Q5</strong> 大量の画像を一括処理するAPIでメモリ圧迫と遅延が起きた場合、測定・改善・再検証の手順を説明してください。</p><p><a href="../../tests/chapter/?quiz=chapter-008-quiz">理解度テストに進む</a></p>
+</section>
+<section id="summary"><h2>本日のまとめ</h2>
+<p>仮想メモリはアドレスの抽象化、保護、共有、効率的な物理メモリ利用を実現します。MMUがページテーブルとTLBを使って変換し、必要に応じてOSがページフォルトを処理します。メモリ不足では回収、圧縮、スワップが関係します。</p><p>実務では仮想サイズ、RSS、V8ヒープ、外部メモリを区別し、負荷と時系列で原因を絞ります。最初に計測し、仮説を立て、入力制限や有界並行処理などの対策を施し、同じ条件で再検証することが重要です。</p>
+</section>
+<section id="references"><h2>参考資料</h2>
+<ul><li><a href="https://docs.kernel.org/mm/page_tables.html">Linux kernel documentation — Page Tables</a></li><li><a href="https://docs.kernel.org/admin-guide/mm/concepts.html">Linux kernel documentation — Memory Management Concepts</a></li><li><a href="https://docs.kernel.org/admin-guide/cgroup-v2.html">Linux kernel documentation — Control Group v2</a></li><li><a href="https://nodejs.org/api/process.html#processmemoryusage">Node.js — process.memoryUsage()</a></li><li><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac">Apple — Macのメモリ使用状況を表示する</a></li><li><a href="https://developer.chrome.com/docs/devtools/memory-problems/">Chrome DevTools — Fix memory problems</a></li></ul>
+</section>
+<section id="next"><h2>次回予告</h2>
+<p>第9章ではファイルシステムとI/Oを扱う予定です。ファイルディスクリプタ、ページキャッシュ、バッファリング、永続化の関係を学びます。</p>
+</section>
+</template>
+</body>
+</html>
