@@ -107,7 +107,16 @@ function roundRobin(node) {
   quantum.addEventListener('input',refresh);refresh();
 }
 
-const components = {"round-robin":roundRobin, "anchor-position":anchorPosition, "async-io":asyncIO, amdahl, bases,rounding,unicode,stack:sequence,queue:sequence,amat,cache,"typed-memory":typedMemory,"array-insert":arrayInsert,hash,bst,"max-search":maxSearch,complexity,"binary-search":binarySearch,"bubble-sort":bubbleSort,"map-cost":mapCost,"matrix-memory":matrixMemory};
+function pageTranslation(node) {
+  const input=el('input',{type:'range',min:0,max:32767,step:1,value:12579,'aria-label':'仮想アドレス'});
+  const out=el('pre',{role:'status'}), table=new Map([[0,5],[1,7],[3,10],[4,2],[6,1]]);
+  const hex=n=>'0x'+n.toString(16).toUpperCase();
+  function refresh(){const a=Number(input.value),p=Math.floor(a/4096),o=a%4096,f=table.get(p);out.textContent='仮想アドレス: '+hex(a)+'\nページ番号: '+p+' / オフセット: '+hex(o)+'\n'+(f===undefined?'未配置：ページフォルト':'物理フレーム: '+f+' / 物理アドレス: '+hex(f*4096+o));}
+  node.append(el('label',{},'仮想アドレス ',input),el('button',{type:'button',onclick:()=>{input.value=12579;refresh();}},'リセット'),out);
+  input.addEventListener('input',refresh);refresh();
+}
+
+const components = {"page-translation":pageTranslation,"round-robin":roundRobin, "anchor-position":anchorPosition, "async-io":asyncIO, amdahl, bases,rounding,unicode,stack:sequence,queue:sequence,amat,cache,"typed-memory":typedMemory,"array-insert":arrayInsert,hash,bst,"max-search":maxSearch,complexity,"binary-search":binarySearch,"bubble-sort":bubbleSort,"map-cost":mapCost,"matrix-memory":matrixMemory};
 export function mountSimulations(container) {
   for (const node of container.querySelectorAll('[data-simulation]')) components[node.dataset.simulation]?.(node);
 }
