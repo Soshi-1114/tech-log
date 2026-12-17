@@ -201,9 +201,29 @@
   {
     "id": "chapter-009",
     "chapter": 9,
-    "title": "第9章",
+    "title": "ファイルシステムとI/O",
     "category": "os",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-009/",
+    "description": "ファイルディスクリプタ、inode、ページキャッシュ、永続化、ストリームとI/O障害調査を学ぶ。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-18",
+    "tags": [
+      "inode",
+      "FD",
+      "VFS",
+      "fsync",
+      "ページキャッシュ",
+      "Node.js",
+      "I/O"
+    ],
+    "relatedChapters": [
+      "chapter-006",
+      "chapter-007",
+      "chapter-008"
+    ],
+    "quizId": "chapter-009-quiz"
   },
   {
     "id": "chapter-010",
