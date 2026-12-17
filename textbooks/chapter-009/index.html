@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ファイルシステムとI/O | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js"></script>
+</head>
+<body data-page="chapter-009">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>ファイルシステムとI/O</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="objectives"><h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> パス・inode・ファイルディスクリプタの関係を説明する</label></p><p><label><input type="checkbox" data-goal="goal-02"> ページキャッシュと書き戻しの仕組みを理解する</label></p><p><label><input type="checkbox" data-goal="goal-03"> 同期・非同期I/Oと永続化を区別する</label></p><p><label><input type="checkbox" data-goal="goal-04"> ストリームとバックプレッシャーを理解する</label></p><p><label><input type="checkbox" data-goal="goal-05"> macOS・Linux・Node.jsでI/O障害を切り分ける</label></p>
+</section>
+<section id="recap"><h2>前回の復習</h2>
+<p>第8章では仮想メモリとページフォルトを学びました。ファイルの内容もRAMにキャッシュされ、必要に応じてストレージとやり取りされます。第7章のスケジューリングも重要です。I/Oを待つスレッドはCPUを使い続ける必要がありません。今回は、アプリケーションがファイルを開いてからデータが永続化されるまでの経路を追います。</p><p>保存ボタンを押して成功と表示されたのに、突然の電源断で内容が消えることがあります。また、同じファイルを二度読むと二度目が速い場合があります。この二つは、OSが速度と永続性を別々に扱っていることから説明できます。</p>
+</section>
+<section id="foundations"><h2>基礎知識</h2>
+<h3>ファイルとディレクトリ</h3><p>ストレージは本来、データを格納する領域です。ファイルシステムはそこに名前、階層、アクセス権、サイズ、更新時刻などの意味を与えます。macOSではAPFS、Linuxではext4やXFSなどが利用されます。ファイルの論理的な位置と物理的な配置は同一ではありません。連続したバイト列として扱えても、内部では複数の領域に分かれていることがあります。</p><table><thead><tr><th>概念</th><th>意味</th></tr></thead><tbody><tr><td>パス</td><td>名前空間内で対象を探す経路</td></tr><tr><td>inode</td><td>Unix系のファイル実体を管理するメタデータの概念</td></tr><tr><td>FD</td><td>プロセス内で開いた対象を識別する整数</td></tr><tr><td>オフセット</td><td>開いたファイルの現在の読み書き位置</td></tr><tr><td>マウント</td><td>ファイルシステムを名前空間に接続する操作</td></tr></tbody></table><p>inode番号はファイルシステム内で意味を持ちます。異なるファイルシステムで同じ番号が存在し得ます。APFSの内部構造はext4と同一ではありませんが、Unix系APIを通じて共通の概念を観察できます。</p><h3>標準入出力</h3><p>通常、FD 0は標準入力、1は標準出力、2は標準エラーです。シェルのリダイレクトはプログラムの出力先を変更します。FDは通常ファイルだけでなくパイプやソケットにも利用されます。ただしすべての対象がシーク可能とは限りません。</p>
+</section>
+<section id="background"><h2>技術が生まれた背景</h2>
+<p>アプリケーションごとにSSDやHDDの制御を実装すると、機器の違いへの対応、同時アクセス、権限管理、障害復旧が複雑になります。OSは共通の操作を提供し、実際のファイルシステムやデバイスの差を吸収します。LinuxのVFSはその代表例です。</p><p>さらにCPUとストレージの速度差を埋めるため、RAMに読み書きした内容を保持します。小さな書き込みをまとめることで効率を改善できますが、未保存データを失う時間窓が生じます。データベースや決済処理ではこの窓を意識した設計が不可欠です。</p>
+</section>
+<section id="internals"><h2>内部構造・動作原理</h2>
+<h3>openからcloseまで</h3><p>openではパスを解決し、権限を確認して開いたファイルを表すカーネル側の状態を用意します。プロセスはFDを受け取り、以降はreadやwriteに渡します。独立したopenでは通常オフセットは独立し、dup等で同じopen file descriptionを参照する場合は共有されます。closeは参照を解放しますが、永続化を保証する操作ではありません。</p><p>ハードリンクは同じ実体への別の名前です。シンボリックリンクは別のパスを指すファイルです。Unix系では名前を削除しても開いたFDが残っている間は内容が利用できる場合があります。ログを削除したのに空き容量が戻らない原因にもなります。</p><h3>読み込みとページキャッシュ</h3><p>一般的なバッファ付き読み込みでは、必要な範囲がRAMに存在すればストレージへの要求を省けます。なければデバイスから読み込み、後続のアクセスに備えて保持します。連続アクセスでは先読みが有効な場合があります。メモリ圧迫時には不要なクリーンページを解放できます。直接I/Oなど別経路もあり、すべての読み込みがこの通りではありません。</p><h3>書き込みと永続化</h3><p>通常のwriteはカーネルがデータを受け付けた段階で戻る場合があります。変更されたキャッシュはdirtyと呼ばれ、後で書き戻されます。fsyncは対象ファイルのデータと必要なメタデータを同期するための操作です。Linuxではディレクトリエントリの永続化には親ディレクトリのfsyncも必要になる場合があります。macOSではより強い同期要求としてF_FULLFSYNCが存在します。実際の保証はOS、ファイルシステム、デバイス、障害モデルに依存します。</p><p>原子的なrenameと永続性は別の性質です。同じファイルシステム内で一時ファイルを完成させてrenameする設計は途中の内容を見せないために有効ですが、電源断後の保証には別途同期が必要です。ジャーナリングやコピーオンライトもアプリケーションの複数ファイル更新を自動的にトランザクション化するわけではありません。</p><h3>同期・非同期・並行性</h3><p>同期APIは呼び出し側が完了を待つ形式、非同期APIは完了を後から受け取る形式です。非同期であることは永続化済みという意味ではありません。Node.jsの通常のファイル非同期APIはlibuvのスレッドプールを利用するものが多く、Promiseを大量に発行すると待ち行列やFD消費が増えます。CPU処理とI/O処理を区別して並行数を決めましょう。</p>
+</section>
+<section id="diagrams"><h2>図解</h2>
+<svg viewBox="0 0 340 290" role="img" aria-label="ファイルI/Oの経路" style="width:100%;height:auto"><g fill="#64748b" fill-opacity=".12" stroke="#64748b"><rect x="35" y="8" width="270" height="38" rx="5"/><rect x="35" y="66" width="270" height="38" rx="5"/><rect x="35" y="124" width="270" height="38" rx="5"/><rect x="35" y="182" width="270" height="38" rx="5"/><rect x="35" y="240" width="270" height="38" rx="5"/></g><g fill="currentColor" text-anchor="middle" font-size="12"><text x="170" y="32">アプリケーション / Node.js</text><text x="170" y="90">システムコール / FD</text><text x="170" y="148">VFS / ファイルシステム</text><text x="170" y="206">ページキャッシュ（RAM）</text><text x="170" y="264">ストレージ / デバイス</text></g><g stroke="currentColor" fill="none"><path d="M170 46V66l-4 -5m4 5l4 -5"/><path d="M170 104V124l-4 -5m4 5l4 -5"/><path d="M170 162V182l-4 -5m4 5l4 -5"/><path d="M170 220V240l-4 -5m4 5l4 -5"/></g></svg><p>概念図：キャッシュヒット時には最下層まで進む必要がありません。書き込み時はRAMへの反映とストレージへの同期を区別します。</p><h3>読み込み単位と呼び出し回数</h3><p>1 MiBのファイルを4 KiBずつ処理すると256回、64 KiBなら16回の読み込みが必要です。これは毎回指定サイズが返る単純モデルです。実際には短い読み込み、先読み、キャッシュ、デバイスの並列性が影響します。</p><table><thead><tr><th>単位</th><th>理論回数</th></tr></thead><tbody><tr><td>4 KiB</td><td>256</td></tr><tr><td>16 KiB</td><td>64</td></tr><tr><td>64 KiB</td><td>16</td></tr><tr><td>256 KiB</td><td>4</td></tr></tbody></table>
+</section>
+<section id="examples"><h2>コード例・コマンド例</h2>
+<h3>名前と実体を観察する</h3><pre><code>work=$(mktemp -d)
+cd "$work"
+printf 'hello\n' &gt; a.txt
+ln a.txt b.txt
+ln -s a.txt c.txt
+ls -li
+cat b.txt
+pwd</code></pre><p>一時ディレクトリ内で実行します。a.txtとb.txtのinode番号が同じであること、c.txtがリンク先を持つことを確認します。lsの表示形式はOSにより異なります。</p><h3>FDを開いて閉じる</h3><pre><code>import { open } from 'node:fs/promises';
+const file = await open('a.txt', 'r');
+try {
+  const buffer = Buffer.alloc(4);
+  const { bytesRead } = await file.read(buffer, 0, 4, null);
+  console.log(file.fd, buffer.subarray(0, bytesRead).toString());
+} finally {
+  await file.close();
+}</code></pre><p>ES modulesとして実行します。readは要求したバイト数より少なく返る場合があるためbytesReadを利用します。finallyで例外時もFDを解放します。</p><h3>ストリームによるコピー</h3><pre><code>import { createReadStream, createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+await pipeline(
+  createReadStream('a.txt'),
+  createWriteStream('copy.txt', { flags: 'wx' })
+);</code></pre><p>pipelineは下流の処理速度に合わせて読み込みを調整し、エラーを伝播します。highWaterMarkはバッファリングの目安であり、プロセス全体のメモリ上限ではありません。wxは既存ファイルへの上書きを防ぎます。</p><h3>同期要求を明示する</h3><pre><code>import { open } from 'node:fs/promises';
+const f = await open('new.txt', 'wx');
+try {
+  await f.writeFile('important data\n');
+  await f.sync();
+} finally {
+  await f.close();
+}</code></pre><p>この例はファイルの同期を要求しますが、親ディレクトリの永続化や複数ファイルの原子性までは保証しません。重要データでは実績のあるデータベースやストレージAPIを優先します。</p><h3>OSで観察する</h3><pre><code>df -h
+ulimit -n
+lsof -p &lt;PID&gt;
+iostat -w 1  # macOS
+# Linux: iostat -xz 1 (sysstatが必要)</code></pre><p>PIDは対象プロセスの番号に置き換えます。iostatはCtrl+Cで終了します。dfはファイルシステムの空き容量、lsofは開いている対象、iostatはデバイスの活動を確認するための入口です。</p>
+</section>
+<section id="practice"><h2>実務での活用方法</h2>
+<h3>画像アップロードAPIの設計</h3><p>ファイル全体をBufferとして保持すると、同時リクエスト数に比例してメモリ使用量が増えます。例えば20 MiBの画像が50件同時に到着すれば、入力データだけで約1000 MiBです。これは理論上の下限に近い概算であり、デコード後の画像やコピーの追加領域は含みません。入力サイズ制限、ストリーム、有界並行処理、タイムアウトを組み合わせます。途中失敗した一時ファイルの削除も必要です。</p><h3>障害調査の順序</h3><p>まずリクエスト全体の遅延を測り、読み込み・変換・書き込み・同期の各区間を分離します。CPUが低い場合でもI/O待ちやスレッドプールの待ち行列があり得ます。ディスク使用率だけで断定せず、遅延分布、処理件数、FD数、空き容量、メモリ圧力を同時に観察します。</p><table><thead><tr><th>症状</th><th>仮説と確認</th></tr></thead><tbody><tr><td>EMFILE</td><td>プロセスのFD上限、close漏れ、並行数</td></tr><tr><td>ENOSPC</td><td>空き容量、inode枯渇（対応FS）、クォータ</td></tr><tr><td>EACCES</td><td>実行ユーザー、親ディレクトリの権限</td></tr><tr><td>遅延増大</td><td>デバイス待ち、同期頻度、プール飽和</td></tr></tbody></table><h3>AI生成コードのレビュー</h3><p>ユーザー入力をそのままファイルパスに連結していないか、シンボリックリンクやパストラバーサルを考慮しているか、例外時にFDが閉じられるかを確認します。単なる文字列の正規化だけでは競合やリンクの問題を完全には防げません。信頼できる保存先、権限分離、サーバー生成のファイル名を採用します。</p><p>性能改善では同じ入力、同じ並行数、同じ同期条件で比較します。キャッシュが温まった状態と初回の状態を分け、中央値だけでなくp95やp99も観察します。永続性を弱めて速くした結果を同等の改善として扱わないことが重要です。</p>
+</section>
+<section id="cautions"><h2>よくある誤解・注意点</h2>
+<p><strong>非同期なら無制限に速い：</strong>誤りです。ストレージ帯域やFD、スレッドプールには限界があります。</p><p><strong>writeやcloseの成功は電源断に耐える：</strong>保証されません。同期とエラー処理を設計します。</p><p><strong>空きRAMが少ないのはリーク：</strong>ページキャッシュは再利用可能な場合があります。メモリ圧力と合わせて判断します。</p><p><strong>exists確認後なら安全に作成できる：</strong>確認と作成の間に別プロセスが変更できます。排他的作成など原子的な操作を利用します。</p><p><strong>ブラウザのキャッシュとOSのページキャッシュは同じ：</strong>HTTPキャッシュは応答の再利用、ページキャッシュはファイル内容の再利用を担う別の層です。</p>
+</section>
+<section id="glossary"><h2>重要用語集</h2>
+<dl><dt>VFS</dt><dd>ファイルシステムの違いを抽象化するカーネル層。</dd><dt>inode</dt><dd>ファイル実体のメタデータを管理する概念。</dd><dt>FD</dt><dd>開いた対象へのプロセス内のハンドル。</dd><dt>dirty page</dt><dd>変更され、書き戻しが必要なキャッシュページ。</dd><dt>writeback</dt><dd>変更内容を下位ストレージへ反映する処理。</dd><dt>fsync</dt><dd>ファイルの同期を要求するシステムコール。</dd><dt>backpressure</dt><dd>下流の処理能力に応じて上流を抑制する仕組み。</dd><dt>atomicity</dt><dd>対象操作の途中状態を観測させない等の性質。永続性とは別。</dd></dl>
+</section>
+<section id="check"><h2>理解度チェック</h2>
+<p>全5問・各20点。提出後に模範解答と採点基準を確認できます。</p><p><strong>Q1</strong> ファイル名、inode、ファイルディスクリプタの役割を説明してください。</p><p><strong>Q2</strong> writeが成功した直後に電源が切れた場合、データが失われる可能性がある理由と対策を説明してください。</p><p><strong>Q3</strong> Node.jsのreadFileとcreateReadStreamを大容量ファイル処理の観点から比較してください。</p><p><strong>Q4</strong> 1 MiBを4 KiBずつ読み取る単純モデルでは何回のreadが必要ですか。64 KiBの場合と比較してください。</p><p><strong>Q5</strong> APIのCPU使用率が低いのにファイル保存が遅く、EMFILEも発生する場合、どのように調査しますか。</p><p><a href="../../tests/chapter/?quiz=chapter-009-quiz">理解度テストに進む</a></p>
+</section>
+<section id="summary"><h2>本日のまとめ</h2>
+<p>ファイル名は実体を探すための名前で、FDは開いた対象への参照です。ページキャッシュはI/Oの速度を改善しますが、書き込みの受付と永続化を分離します。非同期処理は呼び出し側の待ち方を変えるもので、無制限の並行性や永続性を保証しません。実務ではストリーム、資源解放、並行数制限、適切な同期、観測可能性を組み合わせます。</p><p>復習として、ファイル保存APIの成功条件を「受け付けた」「読み出せる」「障害後も残る」の三つに分け、どこまでを保証する仕様なのか説明してみましょう。</p>
+</section>
+<section id="references"><h2>参考資料</h2>
+<ul><li><a href="https://docs.kernel.org/6.12/filesystems/vfs.html">Linux Kernel Documentation: VFS</a></li><li><a href="https://man7.org/linux/man-pages/man2/fsync.2.html">Linux man-pages: fsync(2)</a></li><li><a href="https://nodejs.org/api/fs.html">Node.js: File system</a></li><li><a href="https://nodejs.org/api/stream.html">Node.js: Stream</a></li><li><a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">Node.js: Don't block the event loop</a></li></ul>
+</section>
+<section id="next"><h2>次回予告</h2>
+<p>第10章 Linux・ターミナルとシェル（予定）。パイプ、リダイレクト、環境変数、権限、プロセス操作を組み合わせ、実務での調査手順を学びます。</p>
+</section>
+</template>
+</body>
+</html>
