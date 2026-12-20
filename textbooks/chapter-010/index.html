@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux・ターミナルとシェル | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js"></script>
+</head>
+<body data-page="chapter-010">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>Linux・ターミナルとシェル</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="objectives"><h2>学習目標</h2>
+<p><label><input type="checkbox" data-goal="goal-01"> ターミナル・シェル・カーネルの役割を区別する</label></p><p><label><input type="checkbox" data-goal="goal-02"> コマンドの探索、展開、環境変数を説明する</label></p><p><label><input type="checkbox" data-goal="goal-03"> パイプとリダイレクトをFDの接続として理解する</label></p><p><label><input type="checkbox" data-goal="goal-04"> 終了ステータス・権限・シグナルを理解する</label></p><p><label><input type="checkbox" data-goal="goal-05"> macOSとLinuxで安全に障害を切り分ける</label></p>
+</section>
+<section id="recap"><h2>前回の復習</h2>
+<p>第6〜9章ではカーネル、プロセス、仮想メモリ、ファイルI/Oを学びました。今回はこれらをシェルから観測し、組み合わせます。例えばログ検索はファイル読み込み、プロセス生成、パイプによる通信、終了状態の回収というOSの機能が協調する処理です。コマンドを丸暗記するのではなく、何を入力し、どの資源を操作し、何が返るかを考えると未知のコマンドも理解できます。</p>
+</section>
+<section id="foundations"><h2>基礎知識</h2>
+<h3>ターミナルとシェル</h3><p>ターミナルは文字を入力・表示する窓口です。現在は多くの場合、疑似端末（PTY）を介してシェルと接続します。シェルは文字列を構文解析し、組み込み命令や外部プログラムを実行します。Linuxはカーネルの名称でもあり、一般的なLinux環境はその上にGNUなどのユーザー空間のツールを組み合わせています。macOSはXNUカーネルを使うUnix系OSで、標準シェルは通常zshです。Bashとzshは似ていますが、展開規則や設定ファイルには差があります。</p><table><thead><tr><th>層</th><th>役割</th><th>例</th></tr></thead><tbody><tr><td>端末</td><td>文字入出力</td><td>Terminal.app</td></tr><tr><td>シェル</td><td>構文解釈と実行</td><td>zsh、bash</td></tr><tr><td>コマンド</td><td>個別の処理</td><td>grep、sort、node</td></tr><tr><td>カーネル</td><td>資源管理</td><td>XNU、Linux</td></tr></tbody></table><h3>現在位置とパス</h3><p>各プロセスはカレントディレクトリを持ちます。絶対パスはルートから、相対パスは現在位置から解決されます。cdが通常シェルの組み込みである理由は、子プロセスが自分の現在位置を変更しても親の現在位置は変わらないからです。pwdで現在位置を確認してから操作すると、別のプロジェクトに対する誤操作を減らせます。</p>
+</section>
+<section id="background"><h2>技術が生まれた背景</h2>
+<p>Unix系のツールは、個別の機能を小さなプログラムに分けて連結できるように設計されてきました。ログを抽出する、並べ替える、数えるという処理を一つの巨大なプログラムに閉じ込めず、共通の入出力を介して組み合わせられます。この考え方は現代のCI、ストリーム処理、ETLにも通じます。ただし文字列の列を暗黙の形式で受け渡すと、空白や改行、エンコーディングの差で壊れます。構造化データではJSONパーサーなどを利用する方が安全です。</p>
+</section>
+<section id="internals"><h2>内部構造・動作原理</h2>
+<h3>コマンドが実行されるまで</h3><p>シェルは入力を構文として解釈し、変数やワイルドカードなどを展開し、必要な入出力を準備します。外部コマンドではPATHに含まれるディレクトリなどから実行対象を探します。関数や組み込み命令は外部ファイルとは別に解決されます。外部プログラムの実行にはforkとexec、あるいはposix_spawnなどが利用され得ます。execは新しいPIDを作る操作ではなく、現在のプロセスイメージを置き換えます。</p><pre><code>command -v node
+command -v npm
+printf '%s\n' "$PATH"
+pwd</code></pre><p>PATHは検索順を表す環境変数です。同名コマンドが複数ある場合は先に解決されるものが使われます。ローカルとCIでNode.jsのバージョンが違う場合、まず実行ファイルの位置とバージョンを確認します。PATHに信頼できないディレクトリを先頭追加しないでください。</p><h3>引数とクォート</h3><p>シェルが扱う入力文字列と、プログラムが受け取る引数配列は異なります。Bashでは引用されていない変数展開が単語分割やファイル名展開を受けることがあります。zshの既定動作は一部異なります。二重引用符は変数展開を許しつつ値を一つの引数に保ち、単一引用符は内部の文字を原則そのまま扱います。</p><pre><code>name='hello world'
+printf '&lt;%s&gt;\n' "$name"
+printf '%s\n' '$name'
+node -e 'console.log(process.argv.slice(1))' "$name"</code></pre><p>最後の例ではNode.jsが空白を含む一つの引数を受け取ります。ファイル名やユーザー入力をコマンド文字列に連結すると、意図しない解釈が発生するため、後述する引数配列を使います。</p><h3>環境変数と継承</h3><p>シェル変数はシェル内の状態です。exportした変数は後続の子プロセスの環境に含まれます。子が変更した環境は親へ逆流しません。環境変数は設定の注入に便利ですが、秘密情報をログに出力したり、公開用フロントエンドのビルドに混ぜたりしないよう注意します。</p><pre><code>export APP_MODE=development
+node -e 'console.log(process.env.APP_MODE)'
+APP_MODE=test node -e 'console.log(process.env.APP_MODE)'
+printf '%s\n' "$APP_MODE"</code></pre><h3>パイプとリダイレクト</h3><p>第9章のFDを思い出してください。標準入力は0、標準出力は1、標準エラーは2です。パイプはカーネルが管理する通信経路で、通常は左のFD1を右のFD0へ接続します。読み手が遅いと有限のバッファが満杯になり、書き手が待つことがあります。読み手が全て閉じれば書き手はSIGPIPEやEPIPEを受け得ます。これはNode.jsのバックプレッシャーにも関係します。</p><p>リダイレクトはFDの接続先を変えるシェルの操作です。2&gt;&amp;1はFD2をその時点のFD1の接続先に複製します。後からFD1を変更してもFD2が自動追従するわけではありません。&gt;は既存ファイルを切り詰めるため、重要なファイルでは実行前に出力先を確認します。</p><h3>終了状態とジョブ制御</h3><p>終了ステータス0は通常成功、非ゼロは失敗や特定の状態を表します。grepの1は一致なしであり、必ずしも障害ではありません。Bashでは通常パイプラインの最後のコマンドの状態が採用され、pipefailで途中の失敗も反映できます。バックグラウンドジョブはシェルが管理する実行単位で、PIDとは別の識別子を持ちます。Ctrl+Cは通常フォアグラウンドのプロセスグループへSIGINTを送ります。TERMは終了を要求し、KILLは捕捉できない強制終了です。</p>
+</section>
+<section id="diagrams"><h2>図解</h2>
+<svg viewBox="0 0 340 220" role="img" aria-label="パイプと標準エラーの接続" style="width:100%;height:auto"><g fill="none" stroke="currentColor"><rect x="10" y="20" width="125" height="65" rx="6"/><rect x="205" y="20" width="125" height="65" rx="6"/><path d="M135 50 H205 l-7 -5 m7 5 l-7 5"/><path d="M72 85 V150 H170"/><rect x="170" y="130" width="160" height="40" rx="6"/><path d="M268 85 V195"/></g><g fill="currentColor" font-size="12" text-anchor="middle"><text x="72" y="43">grep</text><text x="72" y="64">FD1 / FD2</text><text x="268" y="43">wc</text><text x="268" y="64">FD0 / FD1</text><text x="170" y="42">pipe</text><text x="250" y="155">端末（標準エラー）</text><text x="268" y="211">集計結果</text></g></svg><p>概念図：grepの標準出力だけがwcへ流れます。標準エラーは通常別経路です。</p><table><thead><tr><th>記法</th><th>意味</th></tr></thead><tbody><tr><td><code>&gt; file</code></td><td>標準出力を上書き</td></tr><tr><td><code>&gt;&gt; file</code></td><td>標準出力を追記</td></tr><tr><td><code>2&gt; file</code></td><td>標準エラーをファイルへ</td></tr><tr><td><code>&lt; file</code></td><td>標準入力をファイルから</td></tr><tr><td><code>2&gt;&amp;1</code></td><td>FD2を現在のFD1へ複製</td></tr></tbody></table>
+</section>
+<section id="examples"><h2>コード例・コマンド例</h2>
+<h3>安全な練習用ディレクトリ</h3><p>以下はBashまたはzshで実行する例です。新しい一時ディレクトリを作り、その中だけで操作します。mktempが失敗した場合は後続を実行しないでください。</p><pre><code>work=$(mktemp -d) &amp;&amp; cd "$work"
+printf '%s\n' 'INFO start' 'ERROR timeout' 'ERROR timeout' 'INFO end' &gt; app.log
+grep 'ERROR' app.log | sort | uniq -c
+wc -l &lt; app.log</code></pre><p>想定結果はERROR timeoutが2件、全体4行です。uniqは隣接する同一行を集計するので、全体を集計する場合は先にsortします。これは例示データの理論結果であり実測性能ではありません。</p><h3>終了状態を観察する</h3><pre><code>bash -c 'false | wc -l; echo "status=$?"'
+bash -c 'set -o pipefail; false | wc -l; echo "status=$?"'</code></pre><p>どちらもwcの出力は0ですが、終了状態は前者0、後者1となる想定です。出力と成功判定は別の情報です。</p><h3>権限</h3><p>Unixの基本権限は所有者、グループ、その他に分かれ、r=4、w=2、x=1を足して表現します。ディレクトリのxは探索・通過に必要で、通常ファイルの実行とは意味が異なります。ACLやmacOSの追加制約もあるため、モードだけで全てを説明できるとは限りません。</p><pre><code>printf '%s\n' 'sample' &gt; report.txt
+chmod 640 report.txt
+ls -l report.txt
+id
+umask</code></pre><p>640は所有者rw、グループr、その他なしです。umaskが022なら通常のファイル作成要求0666は0644、ディレクトリ作成要求0777は0755になります。umaskは既存ファイルを変更するものではありません。</p>
+</section>
+<section id="practice"><h2>実務での活用方法</h2>
+<h3>開発サーバーが起動しない</h3><p>EADDRINUSEが出たら、まずアドレスとポートが既に使用されているかを調べます。macOSとLinuxでlsofが利用可能なら次の方法が使えます。Linuxではssも選択肢です。</p><pre><code>lsof -nP -iTCP:3000 -sTCP:LISTEN
+# Linuxの場合
+ss -ltnp
+# 確認したPIDを指定（12345は例）
+ps -p 12345 -o pid,ppid,user,command</code></pre><p>PID、所有者、実行コマンドを確認し、自分の不要な開発サーバーなら元の端末でCtrl+Cを使います。必要に応じてTERMを送り、待受が解放されたことを確認します。他のサービスなら別ポートを選びます。PIDは再利用されるため、古い調査結果だけで停止しないでください。</p><h3>障害調査の順序</h3><table><thead><tr><th>疑う資源</th><th>観測</th><th>判断</th></tr></thead><tbody><tr><td>CPU</td><td>top、ps</td><td>計算負荷と待機を区別</td></tr><tr><td>メモリ</td><td>vm_stat（Mac）、free（Linux）</td><td>圧迫・スワップを確認</td></tr><tr><td>容量</td><td>df -h、du -sh .</td><td>空き容量と使用量を区別</td></tr><tr><td>FD</td><td>lsof -p PID、ulimit -n</td><td>開放漏れ・上限を確認</td></tr><tr><td>実行環境</td><td>command -v node、node -v</td><td>CIとローカルの差を確認</td></tr></tbody></table><p>単一のスナップショットで断定せず、問題が発生した時間帯の推移と正常時を比較します。dfとduの差は削除済みだが開かれているファイルやスナップショットなどでも生じます。</p><h3>AI生成コードのレビュー</h3><p>Node.jsで外部コマンドを呼ぶ際、ユーザー入力をシェル文字列に埋め込むとコマンドインジェクションの原因になります。シェルを介さず引数配列を渡す設計を優先し、対象パスやオプションも検証します。</p><pre><code>import { spawn } from 'node:child_process';
+const child = spawn('grep', ['-F', '-e', 'ERROR', 'app.log'], {
+  shell: false,
+  stdio: 'inherit'
+});
+child.on('error', err =&gt; console.error(err.message));
+child.on('close', (code, signal) =&gt; {
+  console.log({ code, signal });
+});</code></pre><p>この例は固定の練習用ファイルを検索します。実サービスでは実行ファイルの信頼性、入力検証、タイムアウト、出力量の制限、権限、終了状態を別途設計します。shell:falseだけで全ての攻撃を防げるわけではありません。</p>
+</section>
+<section id="cautions"><h2>よくある誤解・注意点</h2>
+<ul><li>macOSのBSD系ツールとLinuxのGNU系ツールではsed、date、statなどのオプションが異なります。manで対象環境の仕様を確認します。</li><li>set -eは万能な例外処理ではありません。条件式やパイプラインなど文脈によって挙動が異なるため、重要な処理は明示的に状態を確認します。</li><li>権限エラーをchmod 777やsudoで一律に解決しないでください。必要最小限の権限を付与します。</li><li>ログや環境変数の全量を公開しないでください。認証情報が含まれる場合があります。</li><li>kill -9を最初の手段にすると後処理が行えません。通常の終了手段を優先します。</li></ul>
+</section>
+<section id="glossary"><h2>重要用語集</h2>
+<dl><dt>PTY</dt><dd>端末の入出力を仮想化する仕組み</dd><dt>PATH</dt><dd>外部コマンドの検索先を示す環境変数</dd><dt>argv</dt><dd>プログラムへ渡される引数配列</dd><dt>FD</dt><dd>開いた入出力対象を識別する整数</dd><dt>pipe</dt><dd>プロセス間でデータを流す通信経路</dd><dt>exit status</dt><dd>コマンドの終了状態</dd><dt>umask</dt><dd>新規作成時に許可ビットを制限するマスク</dd><dt>signal</dt><dd>プロセスに事象を通知する仕組み</dd></dl>
+</section>
+<section id="check"><h2>理解度チェック</h2>
+<p>全5問・各20点。提出後に模範解答と採点基準を確認できます。</p><p><strong>Q1</strong> ターミナル、シェル、カーネルの役割をそれぞれ説明してください。</p><p><strong>Q2</strong> command &gt;out.log 2&gt;&amp;1 と command 2&gt;&amp;1 &gt;out.log の違いを説明してください。</p><p><strong>Q3</strong> false | wc -l の終了ステータスが通常0になる理由と、Bashで失敗を検出する設定を説明してください。</p><p><strong>Q4</strong> chmod 640 report.txt の所有者・グループ・その他の権限を説明してください。</p><p><strong>Q5</strong> Node.jsの開発サーバーがEADDRINUSEで起動できない場合、原因の特定から安全な対処まで説明してください。</p><p><a href="../../tests/chapter/?quiz=chapter-010-quiz">理解度テストに進む</a></p>
+</section>
+<section id="summary"><h2>本日のまとめ</h2>
+<p>シェルはOSの機能を組み合わせるためのプログラムです。コマンドの解決、引数の展開、FDの接続、プロセスの終了状態という四つの観点で考えると、障害調査やCIのレビューが容易になります。OS編の総復習として、ログ検索のパイプラインがCPU、メモリ、ファイルI/O、プロセス間通信をどう使うか説明してみましょう。</p>
+</section>
+<section id="references"><h2>参考資料</h2>
+<ul><li><a href="https://www.gnu.org/software/bash/manual/html_node/index.html">GNU Bash Reference Manual</a></li><li><a href="https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html">POSIX.1-2024 Shell Command Language</a></li><li><a href="https://zsh.sourceforge.io/Doc/Release/">Zsh Documentation</a></li><li><a href="https://nodejs.org/api/child_process.html">Node.js Child process</a></li></ul>
+</section>
+<section id="next"><h2>次回予告</h2>
+<p>第11章 ネットワークの基礎（予定）。TCP/IPの階層、IPアドレス、パケット、ルーティングとWeb通信の全体像を学びます。</p>
+</section>
+</template>
+</body>
+</html>
