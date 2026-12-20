@@ -228,9 +228,29 @@
   {
     "id": "chapter-010",
     "chapter": 10,
-    "title": "第10章",
+    "title": "Linux・ターミナルとシェル",
     "category": "os",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-010/",
+    "description": "シェルの実行原理、パイプ、リダイレクト、環境変数、権限、プロセス操作と障害調査を学ぶ。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-21",
+    "tags": [
+      "Linux",
+      "macOS",
+      "シェル",
+      "Bash",
+      "パイプ",
+      "権限",
+      "Node.js"
+    ],
+    "relatedChapters": [
+      "chapter-006",
+      "chapter-007",
+      "chapter-009"
+    ],
+    "quizId": "chapter-010-quiz"
   },
   {
     "id": "chapter-011",
