@@ -975,5 +975,57 @@
         "explanation": "lsof -nP -iTCP:3000 -sTCP:LISTEN等で待受プロセスを確認し、psでPIDと所有者・コマンドを照合する。自分の不要なプロセスなら通常の停止手段またはTERMで終了し、再確認する。必要なサービスなら別ポートを使う。"
       }
     ]
+  },
+  {
+    "id": "chapter-011-quiz",
+    "chapterId": "chapter-011",
+    "title": "第11章 理解度テスト",
+    "questions": [
+      {
+        "id": "chapter-011-quiz-q1",
+        "type": "written",
+        "topic": "基礎知識",
+        "prompt": "TCP/IPの4階層を上から順に挙げ、それぞれの役割を説明してください。",
+        "model": "アプリケーション層はサービスの通信規約、トランスポート層は端点間の通信、インターネット層はIPによるネットワーク間配送、リンク層は隣接ノード間の転送を担当する。",
+        "rubric": "各層の名称と役割5点ずつ。",
+        "explanation": "アプリケーション層はサービスの通信規約、トランスポート層は端点間の通信、インターネット層はIPによるネットワーク間配送、リンク層は隣接ノード間の転送を担当する。"
+      },
+      {
+        "id": "chapter-011-quiz-q2",
+        "type": "written",
+        "topic": "動作原理",
+        "prompt": "別のサブネットにあるサーバーへ送るとき、最初のEthernetフレームの宛先MACとIPパケットの宛先IPは何になりますか。NATなしとします。",
+        "model": "MACは次ホップのルーターのインターフェース、IPは最終宛先サーバー。ルーターごとにリンク層のヘッダーが作り直される。",
+        "rubric": "MAC8点、IP8点、理由4点。",
+        "explanation": "MACは次ホップのルーターのインターフェース、IPは最終宛先サーバー。ルーターごとにリンク層のヘッダーが作り直される。"
+      },
+      {
+        "id": "chapter-011-quiz-q3",
+        "type": "written",
+        "topic": "計算",
+        "prompt": "192.0.2.10/24と192.0.2.200/24は同一プレフィックスですか。192.0.3.10/24はどうですか。",
+        "model": "前者は同じ192.0.2.0/24、後者は192.0.3.0/24で異なる。上位24ビットを比較する。",
+        "rubric": "各判定6点、プレフィックスと理由8点。",
+        "explanation": "前者は同じ192.0.2.0/24、後者は192.0.3.0/24で異なる。上位24ビットを比較する。"
+      },
+      {
+        "id": "chapter-011-quiz-q4",
+        "type": "written",
+        "topic": "計算",
+        "prompt": "10 Mbit/sの回線で1 MB（100万バイト）を送る理想的な直列化時間は何秒ですか。伝搬・処理・待ち時間は除きます。",
+        "model": "1 MBは8 Mbitなので8/10=0.8秒。",
+        "rubric": "単位変換8点、式6点、結果6点。",
+        "explanation": "1 MBは8 Mbitなので8/10=0.8秒。"
+      },
+      {
+        "id": "chapter-011-quiz-q5",
+        "type": "written",
+        "topic": "実務応用",
+        "prompt": "Web APIがタイムアウトしたとき、DNS・経路・TCP・TLS・HTTPをどう切り分けますか。pingが失敗しただけで停止と判断できない理由も説明してください。",
+        "model": "digで名前解決、routeやtracerouteで経路の手掛かり、ncやcurlでTCP接続、curl -vでTLSとHTTPを確認する。ICMPが遮断されてもTCP通信は可能な場合がある。",
+        "rubric": "DNS・経路・TCP・TLS/HTTP各4点、ICMPの注意4点。",
+        "explanation": "digで名前解決、routeやtracerouteで経路の手掛かり、ncやcurlでTCP接続、curl -vでTLSとHTTPを確認する。ICMPが遮断されてもTCP通信は可能な場合がある。"
+      }
+    ]
   }
 ]
