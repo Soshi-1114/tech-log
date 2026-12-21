@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ネットワークの基礎 | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js"></script>
+</head>
+<body data-page="chapter-011">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>ネットワークの基礎</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="objectives"><h2>学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> TCP/IPの4階層と各層の役割を説明する</label></p><p><label><input type="checkbox" data-goal="goal-02"> IPアドレス・MACアドレス・ポートを区別する</label></p><p><label><input type="checkbox" data-goal="goal-03"> カプセル化とルーティングを説明する</label></p><p><label><input type="checkbox" data-goal="goal-04"> 帯域・遅延・損失を区別する</label></p><p><label><input type="checkbox" data-goal="goal-05"> macOS・Linuxで通信障害を段階的に調査する</label></p></section>
+<section id="recap"><h2>前回の復習</h2><p>第10章ではシェルがファイルディスクリプタを通じてプロセスを接続する仕組みを学びました。ネットワーク通信でもアプリケーションはOSのソケットを利用します。ローカルのパイプと違い、相手は別のマシンに存在し、途中でデータが失われる可能性があります。OSが提供する通信機能と、通信相手が理解する規約を区別することが今回の出発点です。</p></section>
+<section id="foundations"><h2>基礎知識</h2><h3>ネットワークとは</h3><p>ネットワークは複数の機器が共通の規約に従って情報を交換する仕組みです。LANは家庭やオフィスなどの局所的なネットワーク、インターネットは異なるネットワークを相互接続したものです。Webはその上で動くサービスの一つであり、インターネットそのものではありません。</p><h3>TCP/IPの階層</h3><table><thead><tr><th>層</th><th>責務</th><th>例</th></tr></thead><tbody><tr><td>アプリケーション</td><td>通信内容の意味</td><td>HTTP、DNS</td></tr><tr><td>トランスポート</td><td>アプリケーション間の配送</td><td>TCP、UDP</td></tr><tr><td>インターネット</td><td>ネットワーク間の配送</td><td>IPv4、IPv6</td></tr><tr><td>リンク</td><td>隣接機器間の転送</td><td>Ethernet、Wi-Fi</td></tr></tbody></table><p>OSI参照モデルは7層で、TCP/IPの4層モデルと一対一には対応しません。TLSのように境界を単純化しにくい技術もあります。層の名称を暗記するより、どの問題をどの層が解決するかを理解しましょう。</p><h3>三種類の識別子</h3><p>IPアドレスはネットワーク層の配送先、MACアドレスはEthernetなどのリンク上の識別子、ポート番号はTCPやUDPの通信端点を識別する番号です。TCPの接続は通常、送信元・宛先のIPとポートの組で区別されます。同じサーバーの443番ポートに多数のクライアントが接続できるのはこのためです。</p></section>
+<section id="background"><h2>技術が生まれた背景</h2><p>通信経路を専有する方式と異なり、パケット交換ではデータを小さな単位に分けて共有回線を利用できます。複数の利用者の通信を交互に転送できる反面、混雑時には待ち行列が生じ、損失や順序の変化も起こり得ます。IPは配送を試みる役割に集中し、必要な信頼性は上位層で実現します。この分離によって、物理媒体やアプリケーションを独立に進化させられます。</p><p>例えば有線LANからWi-Fiに変えても、HTTPの意味を定義し直す必要はありません。ただし移動でIPアドレスが変われば既存TCP接続が維持されない場合があります。抽象化は下位層の影響を完全に消すものではありません。</p></section>
+<section id="internals"><h2>内部構造・動作原理</h2><h3>1. カプセル化</h3><p>送信側は上位層のデータに各層の制御情報を付けます。TCPならバイト列をセグメントとして扱い、IPヘッダーを付けてパケットにし、Ethernetではフレームに格納します。受信側は逆の順序で解釈します。アプリケーションの1回のwriteが必ず1パケットになるわけではありません。TCPはメッセージ境界を保持しないため、受信側はHTTPなどの規約に従ってデータを組み立てます。</p><h3>2. IPとプレフィックス</h3><p>IPv4は32ビット、IPv6は128ビットです。192.0.2.10/24は上位24ビットをネットワークのプレフィックスとして扱う表記です。IPv4の/24では256個のアドレス値があり、一般的なブロードキャスト対応サブネットではネットワークアドレスとブロードキャストアドレスを除く254個がホスト用です。/31など例外もあるため一律に2を引く規則ではありません。</p><p>192.0.2.10と192.0.2.200は/24なら同じプレフィックスです。192.0.3.10は異なります。ここで使う192.0.2.0/24は文書用のアドレスで、実際の公開サーバーを示していません。</p><h3>3. 次ホップの選択</h3><p>OSは宛先IPに対して経路表を検索します。複数の経路が一致する場合、通常は最も長いプレフィックスが優先されます。直接接続されたネットワークなら相手へ、それ以外なら選ばれた次ホップへ送ります。IPv4のEthernetではARP、IPv6ではNeighbor Discoveryで隣接機器のリンク層アドレスを解決します。</p><table><thead><tr><th>宛先プレフィックス</th><th>次ホップ</th></tr></thead><tbody><tr><td>192.0.2.0/24</td><td>直接接続</td></tr><tr><td>198.51.100.0/24</td><td>192.0.2.2</td></tr><tr><td>0.0.0.0/0</td><td>192.0.2.1</td></tr></tbody></table><p>198.51.100.20には/24の経路を選び、それ以外の一致しない宛先にはデフォルト経路を使います。ルーターは受信フレームからIPパケットを取り出し、次のリンクに合わせたフレームを作ります。通常の転送では宛先IPは維持されますが、NATなどでは変換される場合があります。IPv4のTTLやIPv6のHop Limitは転送のたびに減少し、無限ループを抑止します。</p><h3>4. TCPとUDP</h3><p>TCPは順序付きのバイトストリームを提供し、欠落したデータを再送する仕組みを持ちます。UDPはデータグラム単位で、配送や順序の保証を自ら提供しません。UDPが常に高速とは限らず、アプリケーション側で再送や混雑制御を実装することもあります。HTTP/3はUDP上のQUICを利用します。TCPの詳細は次章で扱います。</p></section>
+<section id="diagrams"><h2>図解</h2><figure><svg viewBox="0 0 340 220" role="img" aria-label="カプセル化の概念図" style="width:100%;height:auto"><g fill="none" stroke="currentColor"><rect x="10" y="12" width="320" height="40" rx="5"/><rect x="10" y="66" width="320" height="40" rx="5"/><rect x="10" y="120" width="320" height="40" rx="5"/><rect x="10" y="174" width="320" height="40" rx="5"/><path d="M170 52v14m0 40v14m0 40v14"/></g><g fill="currentColor" font-size="12" text-anchor="middle"><text x="170" y="36">HTTPデータ</text><text x="170" y="90">TCPヘッダー ＋ データ</text><text x="170" y="144">IPヘッダー ＋ TCPセグメント</text><text x="170" y="198">リンクヘッダー ＋ IPパケット ＋ 末尾情報</text></g></svg><figcaption>EthernetとTCPを例にした概念図。各領域の幅は実際のバイト数を表しません。</figcaption></figure><h3>遅延と帯域</h3><p>帯域は単位時間に送れる情報量、遅延は情報が届くまでの時間です。直列化時間はデータ量（bit）÷回線速度（bit/s）で計算できます。1 MBを10 Mbit/sで送る理想値は0.8秒です。実際には伝搬、ルーターでの処理、待ち行列、ヘッダー、再送などが加わります。RTTは往復時間であり、片道時間が常にその半分とは限りません。</p><table><thead><tr><th>回線速度</th><th>1 MBの理想直列化時間</th></tr></thead><tbody><tr><td>10 Mbit/s</td><td>0.8秒</td></tr><tr><td>100 Mbit/s</td><td>0.08秒</td></tr><tr><td>1 Gbit/s</td><td>0.008秒</td></tr></tbody></table><p>これは理論モデルであり、ダウンロード速度の実測値ではありません。小さなAPIリクエストを逐次送る場合、帯域を増やすより往復回数を減らす方が効果的なことがあります。</p></section>
+<section id="examples"><h2>コード例・コマンド例</h2><h3>実習1：端末の経路を確認する</h3><pre><code># macOS
+route -n get default
+ifconfig
+# Linux
+ip route
+ip addr</code></pre><p>デフォルトゲートウェイとインターフェースを確認します。VPN利用時は複数の経路が存在することがあります。出力は環境依存です。</p><h3>実習2：名前解決と到達性</h3><pre><code>dig example.com A
+dig example.com AAAA
+ping -c 3 example.com
+traceroute example.com</code></pre><p>digが返すアドレスは環境や時刻で変わります。pingはICMPの応答を観察し、tracerouteは途中経路の手掛かりを得ます。途中の応答がなくても転送が止まっているとは限りません。</p><h3>実習3：HTTPの時間を分解する</h3><pre><code>curl -sS -o /dev/null --max-time 15 \
+  -w 'DNS=%{time_namelookup} TCP=%{time_connect} TLS=%{time_appconnect} TTFB=%{time_starttransfer} TOTAL=%{time_total}\n' \
+  https://example.com/</code></pre><p>各値は開始からの累積秒数です。新規の直接HTTPS接続ならTCPの追加時間はtime_connect−time_namelookup、TLSの追加時間はtime_appconnect−time_connectが目安です。プロキシや接続再利用などで意味が変わる点に注意してください。</p><h3>実習4：Node.jsでIPv4のプレフィックスを比較</h3><pre><code>function prefix24(ip) {
+  const parts = ip.split('.');
+  if (parts.length !== 4 || parts.some(p =&gt; !/^\d{1,3}$/.test(p) || Number(p) &gt; 255)) {
+    throw new Error('Invalid IPv4');
+  }
+  return parts.slice(0, 3).map(Number).join('.') + '.0/24';
+}
+console.log(prefix24('192.0.2.10'));
+console.log(prefix24('192.0.2.200'));
+console.log(prefix24('192.0.3.10'));</code></pre><p>最初の2つは同じ結果になります。これは/24専用の学習コードです。任意のCIDRやIPv6を処理する本番コードには十分に検証されたライブラリを使いましょう。</p><h3>実習5：ローカルの待受と接続</h3><pre><code># ターミナル1（Node.js）
+node -e "require('node:http').createServer((req,res)=&gt;res.end('ok')).listen(3000,'127.0.0.1')"
+# ターミナル2
+curl -v http://127.0.0.1:3000/
+lsof -nP -iTCP:3000 -sTCP:LISTEN</code></pre><p>127.0.0.1はループバックであり、物理ネットワークに出ずに通信できます。終了はターミナル1でCtrl+Cを使います。ポートが使用中なら別の未使用ポートに変更してください。</p></section>
+<section id="practice"><h2>実務での活用方法</h2><h3>ブラウザからAPIまで</h3><p>新規のHTTPS接続では、通常はDNSで名前を解決し、経路を選び、TCP接続とTLSの交渉を行い、HTTPリクエストを送ります。HTTP/3ではQUICを使うためTCP接続はありません。キャッシュや接続再利用によって一部の処理が省略されることもあります。</p><h3>障害の切り分け</h3><table><thead><tr><th>症状</th><th>確認すること</th></tr></thead><tbody><tr><td>名前解決エラー</td><td>DNS設定、レコード、名前の誤記</td></tr><tr><td>接続タイムアウト</td><td>経路、ファイアウォール、待受、混雑</td></tr><tr><td>Connection refused</td><td>待受ポート、明示的な拒否</td></tr><tr><td>証明書エラー</td><td>ホスト名、期限、信頼チェーン</td></tr><tr><td>HTTP 503</td><td>応答したサービスやプロキシの状態</td></tr></tbody></table><p>HTTPステータスを受け取ったなら、少なくとも応答元までの通信は成立しています。ただしプロキシの背後にあるサービスまで到達したとは限りません。ブラウザだけ失敗する場合はCORSやブラウザのセキュリティ制約も確認します。</p><h3>個人開発・AI生成コードのレビュー</h3><p>ローカル開発サーバーをLANに公開するために0.0.0.0へバインドする変更は、到達可能な範囲を広げます。必要な場合に限り、認証やファイアウォールを確認してください。AIが生成したfetchのリトライ処理では、タイムアウト、最大試行回数、指数バックオフ、更新系リクエストの重複実行をレビューします。ネットワークが切れたとき、サーバー側の処理が実行されなかったとは限りません。</p><p>性能調査ではブラウザのNetworkパネルでDNS、接続、応答待ち、転送を観察し、サーバー側のログと照合します。単一の測定値だけで判断せず、同じ条件で複数回測定して分布を比較しましょう。</p></section>
+<section id="cautions"><h2>よくある誤解・注意点</h2><ul><li>Wi-Fi接続済みでもインターネットへの経路やDNSが正常とは限らない。</li><li>IPアドレスは人や機器の永続的なIDではない。DHCP、NAT、複数インターフェースなどで変わる。</li><li>ping成功はHTTPやTLSの成功を保証しない。失敗もサービス停止の証明ではない。</li><li>帯域が大きくてもRTTが短くなるとは限らない。</li><li>TCPは暗号化を提供しない。HTTPSではTLSが必要になる。</li><li>ネットワークの診断結果には内部IPやホスト名が含まれることがあるため、公開ログにそのまま貼らない。</li></ul></section>
+<section id="glossary"><h2>重要用語集</h2><dl><dt>プロトコル</dt><dd>通信形式と処理の規約。</dd><dt>パケット</dt><dd>ネットワーク層の転送単位を指すことが多い。</dd><dt>フレーム</dt><dd>リンク層の転送単位。</dd><dt>CIDR</dt><dd>プレフィックス長によるアドレス範囲の表現・経路集約方式。</dd><dt>ルーター</dt><dd>IPパケットをネットワーク間で転送する機器。</dd><dt>MTU</dt><dd>リンクで運べるネットワーク層パケットの最大サイズの目安。</dd><dt>DNS</dt><dd>名前に対応するレコードを取得する分散型の仕組み。</dd><dt>RTT</dt><dd>通信の往復時間。</dd><dt>ソケット</dt><dd>OSが提供する通信端点の抽象化。</dd></dl></section>
+<section id="check"><h2>理解度チェック</h2><p>全5問、各20点。提出後に模範解答と採点基準を確認できます。</p><p><strong>Q1</strong> TCP/IPの4階層を上から順に挙げ、それぞれの役割を説明してください。</p><p><strong>Q2</strong> 別のサブネットにあるサーバーへ送るとき、最初のEthernetフレームの宛先MACとIPパケットの宛先IPは何になりますか。NATなしとします。</p><p><strong>Q3</strong> 192.0.2.10/24と192.0.2.200/24は同一プレフィックスですか。192.0.3.10/24はどうですか。</p><p><strong>Q4</strong> 10 Mbit/sの回線で1 MB（100万バイト）を送る理想的な直列化時間は何秒ですか。伝搬・処理・待ち時間は除きます。</p><p><strong>Q5</strong> Web APIがタイムアウトしたとき、DNS・経路・TCP・TLS・HTTPをどう切り分けますか。pingが失敗しただけで停止と判断できない理由も説明してください。</p><p><a href="../../tests/chapter/?quiz=chapter-011-quiz">理解度テストに進む</a></p></section>
+<section id="summary"><h2>本日のまとめ</h2><p>通信はアプリケーション、トランスポート、インターネット、リンクの責務を分けて実現します。IPは最終配送先、リンク層のアドレスは次ホップ、ポートは通信端点の識別に使います。経路表とカプセル化を理解すれば、Web通信の障害を層ごとに切り分けられます。実習の復習として、ローカルサーバーへのアクセスと外部HTTPSへのアクセスで、どの処理が異なるかを説明してみましょう。</p></section>
+<section id="references"><h2>参考資料</h2><ul><li><a href="https://www.rfc-editor.org/info/rfc1122/">RFC 1122 — Internet Hosts</a>（1989年、TCP部分はRFC 9293で更新）</li><li><a href="https://www.rfc-editor.org/info/rfc9293/">RFC 9293 — TCP</a>（2022年）</li><li><a href="https://www.rfc-editor.org/info/rfc8200/">RFC 8200 — IPv6</a>（2017年）</li><li><a href="https://curl.se/docs/manpage.html">curl公式マニュアル</a></li><li><a href="https://nodejs.org/api/net.html">Node.js net API</a></li></ul></section>
+<section id="next"><h2>次回予告</h2><p>第12章 TCPとUDP（予定）。接続確立、再送、フロー制御、混雑制御、UDPとQUICの関係を学びます。</p></section>
+</template>
+</body>
+</html>
