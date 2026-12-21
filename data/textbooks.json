@@ -255,9 +255,29 @@
   {
     "id": "chapter-011",
     "chapter": 11,
-    "title": "第11章",
+    "title": "ネットワークの基礎",
     "category": "network",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-011/",
+    "description": "TCP/IPの階層、IP・MAC・ポート、カプセル化、経路選択、遅延と通信障害調査を学ぶ。",
+    "difficulty": 2,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-22",
+    "tags": [
+      "TCP/IP",
+      "IP",
+      "MAC",
+      "CIDR",
+      "ルーティング",
+      "DNS",
+      "ネットワーク"
+    ],
+    "relatedChapters": [
+      "chapter-006",
+      "chapter-009",
+      "chapter-010"
+    ],
+    "quizId": "chapter-011-quiz"
   },
   {
     "id": "chapter-012",
