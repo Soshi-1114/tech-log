@@ -1027,5 +1027,73 @@
         "explanation": "digで名前解決、routeやtracerouteで経路の手掛かり、ncやcurlでTCP接続、curl -vでTLSとHTTPを確認する。ICMPが遮断されてもTCP通信は可能な場合がある。"
       }
     ]
+  },
+  {
+    "id": "chapter-016-quiz",
+    "chapterId": "chapter-016",
+    "title": "第16章 理解度テスト",
+    "questions": [
+      {
+        "id": "chapter-016-quiz-q1",
+        "type": "written",
+        "topic": "基礎",
+        "prompt": "https://example.com:443/items?q=book#details のオリジンと、HTTP要求に送られない部分を説明してください。",
+        "model": "オリジンはhttps、example.com、443の組。#detailsはフラグメントで通常送られない。",
+        "rubric": "スキーム・ホスト・ポート各4点、フラグメント8点。",
+        "explanation": "オリジンはhttps、example.com、443の組。#detailsはフラグメントで通常送られない。"
+      },
+      {
+        "id": "chapter-016-quiz-q2",
+        "type": "written",
+        "topic": "動作原理",
+        "prompt": "キャッシュも既存接続もないHTTPS/1.1通信の工程を説明してください。",
+        "model": "URL解析、DNS、TCP接続、TLS交渉、HTTP要求・応答。",
+        "rubric": "各工程4点。",
+        "explanation": "URL解析、DNS、TCP接続、TLS交渉、HTTP要求・応答。"
+      },
+      {
+        "id": "chapter-016-quiz-q3",
+        "type": "written",
+        "topic": "設計",
+        "prompt": "DELETEの2回目が404になることと冪等性は矛盾しますか。POSTの再送と比較してください。",
+        "model": "矛盾しない。意図した削除後の状態が同じなら応答は異なってよい。POSTは重複作成し得るため無条件再送は危険。",
+        "rubric": "結論4点、状態と応答の区別8点、POSTの危険8点。",
+        "explanation": "矛盾しない。意図した削除後の状態が同じなら応答は異なってよい。POSTは重複作成し得るため無条件再送は危険。"
+      },
+      {
+        "id": "chapter-016-quiz-q4",
+        "type": "code",
+        "topic": "コード読解",
+        "prompt": "サーバーが404を返した場合、次のコードは通常どう動きますか。",
+        "code": "const r = await fetch(url);\nconsole.log(r.ok);",
+        "options": [
+          {
+            "id": "a",
+            "label": "通常 false を表示する"
+          },
+          {
+            "id": "b",
+            "label": "必ずPromiseが拒否される"
+          },
+          {
+            "id": "c",
+            "label": "true を表示する"
+          }
+        ],
+        "correct": [
+          "a"
+        ],
+        "explanation": "fetchは通常Responseで解決し、okはfalseになる。"
+      },
+      {
+        "id": "chapter-016-quiz-q5",
+        "type": "written",
+        "topic": "障害調査",
+        "prompt": "APIが504を返した場合、何を確認しますか。",
+        "model": "ゲートウェイの上流タイムアウトを疑い、要求IDで上流ログを照合し、DB・外部API・処理時間とタイムアウト設定を調べる。",
+        "rubric": "意味8点、ログ照合4点、具体的な計測・設定8点。",
+        "explanation": "ゲートウェイの上流タイムアウトを疑い、要求IDで上流ログを照合し、DB・外部API・処理時間とタイムアウト設定を調べる。"
+      }
+    ]
   }
 ]
