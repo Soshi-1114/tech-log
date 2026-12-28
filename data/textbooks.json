@@ -310,9 +310,25 @@
   {
     "id": "chapter-016",
     "chapter": 16,
-    "title": "第16章",
+    "title": "Webの仕組みとHTTP",
     "category": "web",
-    "status": "pending"
+    "status": "published",
+    "path": "textbooks/chapter-016/",
+    "description": "URL、HTTPメッセージ、メソッド、ステータス、通信の流れと障害調査を学ぶ。",
+    "difficulty": 3,
+    "readingMinutes": 20,
+    "publishedAt": "2026-12-29",
+    "tags": [
+      "HTTP",
+      "URL",
+      "fetch",
+      "HTTPS",
+      "API"
+    ],
+    "relatedChapters": [
+      "chapter-011"
+    ],
+    "quizId": "chapter-016-quiz"
   },
   {
     "id": "chapter-017",
