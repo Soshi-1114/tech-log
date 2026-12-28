@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webの仕組みとHTTP | Engineering Academy</title>
+<link rel="icon" href="../../assets/images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<script type="module" src="../../assets/js/app.js"></script>
+</head>
+<body data-page="chapter-016">
+<a class="skip" href="#main">本文に移動</a>
+<header id="header"></header>
+<div class="layout"><aside id="roadmap" aria-label="学習ロードマップ"></aside><main id="main" tabindex="-1"><h1>Webの仕組みとHTTP</h1><noscript>教材一覧と学習機能を表示するには JavaScript を有効にしてください。</noscript></main><aside id="toc" aria-label="ページ内目次" hidden></aside></div>
+<footer id="footer"></footer>
+<template id="article-body">
+<section id="objectives"><h2>学習目標</h2><p><label><input type="checkbox" data-goal="goal-01"> URLから画面表示までの流れを説明する</label></p><p><label><input type="checkbox" data-goal="goal-02"> HTTPの要求と応答を読み解く</label></p><p><label><input type="checkbox" data-goal="goal-03"> メソッドとステータスの意味を区別する</label></p><p><label><input type="checkbox" data-goal="goal-04"> HTTPのバージョンと接続の関係を理解する</label></p><p><label><input type="checkbox" data-goal="goal-05"> curlとNode.jsで障害を切り分ける</label></p></section>
+<section id="recap"><h2>前回の復習</h2><p>ネットワーク編の要点を振り返ります。IPは配送先を識別し、TCPは順序付きバイト列を提供します。DNSは名前からアドレスなどを取得し、TLSは通信の機密性・完全性と相手の認証を支えます。HTTPはその上でリソースへの操作の意味を定めます。HTTP/3ではTCPではなくQUICを使います。</p></section>
+<section id="foundations"><h2>基礎知識</h2><h3>Webとインターネット</h3><p>インターネットはネットワークの集合であり、WebはURLで識別されるリソースをHTTPなどで取得・操作する仕組みです。HTMLは文書構造、CSSは表示、JavaScriptは動作を担当します。HTTPはHTML専用ではなくJSON、画像、動画も扱います。</p><h3>URLの構造</h3><pre><code>https://example.com:443/items?q=book#details</code></pre><p>httpsはスキーム、example.comはホスト、443はポート、/itemsはパス、q=bookはクエリ、detailsはフラグメントです。フラグメントは通常HTTPリクエストに送信されません。オリジンはスキーム・ホスト・ポートの組で決まります。パスが異なっても同一オリジンになり得ます。</p><h3>リソースと表現</h3><p>同じ商品リソースでもJSONとHTMLという異なる表現を返せます。Content-Typeは実際の表現形式を示し、Acceptはクライアントの希望を伝えます。URLが必ず物理ファイルを指すわけではなく、サーバーが動的に応答を生成する場合もあります。</p></section>
+<section id="background"><h2>技術が生まれた背景</h2><p>Webは異なる計算機間で文書を参照するために発展しました。HTTP/1.0では接続ごとの通信が中心でしたが、HTTP/1.1では持続接続が標準となり、接続確立の費用を複数の要求で共有できます。ページに多数の画像やスクリプトが含まれるようになると、要求の並行処理が重要になりました。HTTP/2はフレームとストリームによる多重化を導入し、HTTP/3はQUICの独立したストリームを活用します。どの版でもメソッドやステータスの意味は共通です。</p></section>
+<section id="internals"><h2>内部構造・動作原理</h2><h3>1. ナビゲーション</h3><p>ブラウザはURLを解析し、キャッシュやService Workerの利用可否を判断します。ネットワークが必要ならDNSで宛先を調べ、HTTP/1.1・2では通常TCP接続を確立し、HTTPSならTLSを交渉します。HTTP/3ではQUICがTLS 1.3を統合します。既存接続の再利用やキャッシュによって一部の工程は省略されます。</p><h3>2. HTTPメッセージ</h3><pre><code>GET /items?q=book HTTP/1.1
+Host: example.com
+Accept: application/json
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 12
+
+{"items":[]}</code></pre><p>上はHTTP/1.1の概念例です。実際の行区切りはCRLFで、空行がヘッダーの終端を示します。Content-Lengthは文字数ではなくバイト数です。HTTP/2・3はこのテキスト形式をそのまま送らず、フレームで表現します。応答の受信後、ブラウザはHTMLなら解析してDOMを構築し、CSSやJSなどの追加取得を行います。最初の応答だけで画面表示が完了するわけではありません。</p><h3>3. メソッドの意味</h3><table><thead><tr><th>メソッド</th><th>用途</th><th>安全</th><th>冪等</th></tr></thead><tbody><tr><td>GET</td><td>取得</td><td>はい</td><td>はい</td></tr><tr><td>POST</td><td>処理の依頼</td><td>いいえ</td><td>一般にいいえ</td></tr><tr><td>PUT</td><td>指定リソースの置換・作成</td><td>いいえ</td><td>はい</td></tr><tr><td>DELETE</td><td>削除</td><td>いいえ</td><td>はい</td></tr><tr><td>PATCH</td><td>部分変更</td><td>いいえ</td><td>一般にいいえ</td></tr></tbody></table><p>安全とはクライアントが状態変更を要求しない意味です。ログ記録などの副作用はあり得ます。冪等とは同じ要求を繰り返したとき意図したサーバー状態への効果が同じという意味で、応答が同一とは限りません。DELETEの2回目が404でも矛盾しません。</p><h3>4. ステータスと状態</h3><p>2xxは成功、3xxはリダイレクトやキャッシュ再検証、4xxは要求側の問題、5xxはサーバー側の失敗を表します。201は作成、204は本文なし、304は保存済み表現を再利用するための応答です。401は認証が必要、403は要求を拒否、404は対象が見つからないことなどを表します。502はゲートウェイが不正な上流応答を受けた場合、504は上流応答が間に合わなかった場合です。</p><p>HTTPのステートレス性は要求の意味を過去の接続状態に依存させない設計です。Cookieやセッション、データベースによるアプリケーション状態の保持を禁止するものではありません。接続の再利用とも別の概念です。</p><h3>5. バージョンの比較</h3><table><thead><tr><th>版</th><th>転送</th><th>特徴</th></tr></thead><tbody><tr><td>1.1</td><td>通常TCP</td><td>テキスト形式、持続接続</td></tr><tr><td>2</td><td>通常TCP</td><td>バイナリフレーム、多重化</td></tr><tr><td>3</td><td>QUIC/UDP</td><td>ストリーム間の損失による待ちを軽減</td></tr></tbody></table><p>HTTP/2では一つのTCP接続上のパケット損失が複数ストリームの配送を待たせることがあります。HTTP/3でも混雑制御や依存関係による待ちは残ります。常に高速になるとは限りません。</p></section>
+<section id="diagrams"><h2>図解</h2><figure><svg viewBox="0 0 340 220" role="img" aria-label="ブラウザとサーバーの通信" style="width:100%;height:auto"><g fill="none" stroke="currentColor"><rect x="10" y="5" width="110" height="35" rx="5"/><rect x="220" y="5" width="110" height="35" rx="5"/><path d="M65 40V215 M275 40V215 M65 65H275l-8 -5m8 5l-8 5 M65 105H275l-8 -5m8 5l-8 5 M275 150H65l8 -5m-8 5l8 5 M65 195H275l-8 -5m8 5l-8 5"/></g><g fill="currentColor" font-size="12" text-anchor="middle"><text x="65" y="27">ブラウザ</text><text x="275" y="27">サーバー</text><text x="170" y="58">接続・TLS交渉（概略）</text><text x="170" y="98">GET /</text><text x="170" y="143">200 HTML</text><text x="170" y="188">GET /style.css</text></g></svg><figcaption>新規接続の概念図。DNSやキャッシュ、個々のハンドシェイク往復は省略。</figcaption></figure><p>理論モデルとしてRTTが40ms、新規TCP接続1往復、TLS 1.3の通常のフルハンドシェイク1往復、HTTP要求から最初の応答まで1往復と仮定すると120msです。DNS、サーバー処理、転送、損失を除いたモデルであり、実測ではありません。接続再利用なら最初の2往復を省略できる場合があります。</p></section>
+<section id="examples"><h2>コード例・コマンド例</h2><h3>実習1：ヘッダーを観察する</h3><pre><code>curl -i --max-time 15 https://example.com/
+curl -I --max-time 15 https://example.com/</code></pre><p>-iは応答ヘッダーも表示し、-IはHEADを送ります。HEADの応答には本文がありません。GETと同じヘッダーを返すことが期待されますが、一部は省略可能です。</p><h3>実習2：ローカルHTTPサーバー</h3><pre><code>// server.mjs
+import http from 'node:http';
+const server = http.createServer((req, res) =&gt; {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname !== '/items') {
+    res.writeHead(404).end(); return;
+  }
+  if (req.method !== 'GET') {
+    res.writeHead(405, { Allow: 'GET' }).end(); return;
+  }
+  res.writeHead(200, {'Content-Type':'application/json'});
+  res.end(JSON.stringify({items: []}));
+});
+server.listen(8080, '127.0.0.1');</code></pre><pre><code>node server.mjs
+# 別のターミナル
+curl -i http://127.0.0.1:8080/items
+curl -i -X POST http://127.0.0.1:8080/items
+curl -i http://127.0.0.1:8080/missing</code></pre><p>期待値は順に200、405、404です。実際に観察し、終了時はサーバー側でCtrl+Cを押します。ローカルのみで待ち受ける教材例であり、本番用のサーバーではありません。</p><h3>実習3：fetchのエラー処理</h3><pre><code>async function loadItems() {
+  const response = await fetch('http://127.0.0.1:8080/items',
+    {signal: AbortSignal.timeout(5000)});
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return await response.json();
+}
+loadItems().then(console.log).catch(console.error);</code></pre><p>Node.js 22以降を想定します。fetchは通常404や500でもResponseを返すのでokを検査します。ネットワーク障害や中断はPromiseの拒否になります。ブラウザで別オリジンから実行するとCORS制約も加わります。</p><h3>実習4：時間を計測する</h3><pre><code>curl -sS -o /dev/null --max-time 15 \
+  -w 'DNS=%{time_namelookup} TCP=%{time_connect} TLS=%{time_appconnect} TTFB=%{time_starttransfer} total=%{time_total}\n' \
+  https://example.com/</code></pre><p>各値は開始からの累積秒です。直接の新規HTTPS/TCP接続では差分から各段階の目安を得られます。TTFBには要求送信、サーバー処理、ネットワークなどが含まれ、純粋なサーバー処理時間ではありません。</p></section>
+<section id="practice"><h2>実務での活用方法</h2><h3>障害の切り分け</h3><p>まず開発者ツールのNetworkでURL、メソッド、ステータス、応答ヘッダー、Timingを確認します。要求が存在しなければフロントのイベント処理やキャッシュを疑い、接続エラーならDNS・ポート・TLSを調べます。HTTP 500ならサーバーログと要求IDを照合します。200でもJSONの構造が期待と異なればアプリケーションの失敗です。curlで再現できてもブラウザだけ失敗する場合はCORS、Cookie、Service Workerなどの差を調べます。</p><h3>API設計とAIコードレビュー</h3><p>注文作成POSTをタイムアウトで無条件再送すると、最初の要求が成功していた場合に二重作成が起こり得ます。サーバーで冪等性キーと結果を原子的に管理する設計を検討します。リトライには上限、バックオフ、ジッターを設け、429や503のRetry-Afterも考慮します。AIが生成したfetchコードではok判定、タイムアウト、応答スキーマの検証、秘密情報のログ出力、再送の安全性を確認します。</p><h3>性能改善</h3><p>同じ画面でAPIを10回逐次呼び出しているなら、依存関係のない要求を並行化するか集約する方法を検討します。ただしサーバー負荷や接続制限も測定します。キャッシュの利用は転送を減らしますが、個人別応答の共有キャッシュへの保存は情報漏えいにつながるためCache-Controlを適切に設計します。</p></section>
+<section id="cautions"><h2>よくある誤解・注意点</h2><ul><li>HTTPSは通信路を保護しますが、アプリケーションの認可や入力検証を代替しません。</li><li>GETのクエリは履歴やログに残る可能性があり、秘密情報を入れない設計が必要です。</li><li>POSTは暗号化を意味しません。HTTPSとは別の概念です。</li><li>HTTP 200は業務上の成功を保証しません。</li><li>ブラウザのCORSエラーは必ずしもサーバー停止ではありません。</li><li>HTTP/2の多重化はCPUやDBのボトルネックを解消しません。</li></ul></section>
+<section id="glossary"><h2>重要用語集</h2><dl><dt>URL</dt><dd>リソースを参照する識別子。</dd><dt>オリジン</dt><dd>スキーム、ホスト、ポートの組。</dd><dt>ヘッダー</dt><dd>要求や応答に付随する制御情報。</dd><dt>表現</dt><dd>リソースの状態を伝えるデータとメタデータ。</dd><dt>冪等性</dt><dd>同一要求を繰り返した場合の意図した効果が同じ性質。</dd><dt>TTFB</dt><dd>最初の応答バイトを受け取るまでの時間。</dd><dt>多重化</dt><dd>複数ストリームを一つの接続で扱う仕組み。</dd><dt>ALPN</dt><dd>TLSでアプリケーションプロトコルを交渉する拡張。</dd></dl></section>
+<section id="check"><h2>理解度チェック</h2><p>全5問、各20点。提出後に模範解答・解説・採点基準を確認してください。</p><ol><li>URLの構成とフラグメントの扱い</li><li>新規HTTPS通信の工程</li><li>DELETEとPOSTの冪等性</li><li>fetchのコード読解</li><li>504の障害調査</li></ol><p><a href="../../tests/chapter/?quiz=chapter-016-quiz">理解度テストを受ける</a></p></section>
+<section id="summary"><h2>本日のまとめ</h2><p>HTTPはリソース操作の意味を定めるプロトコルです。通信経路、HTTPの意味、アプリケーションの状態を分けて考えることで障害の切り分けが容易になります。メソッドの安全性・冪等性を設計に反映し、ステータスと本文の両方を検証しましょう。</p></section>
+<section id="references"><h2>参考資料</h2><ul><li><a href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110 HTTP Semantics</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9112">RFC 9112 HTTP/1.1</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9113">RFC 9113 HTTP/2</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9114">RFC 9114 HTTP/3</a></li><li><a href="https://fetch.spec.whatwg.org/">WHATWG Fetch Standard</a></li><li><a href="https://nodejs.org/api/http.html">Node.js HTTP API</a></li></ul></section>
+<section id="next"><h2>次回予告</h2><p>第17章 HTTPヘッダーとキャッシュ（予定）。キャッシュの鮮度、ETag、条件付き要求、Cache-Controlを学びます。</p></section>
+</template>
+</body>
+</html>
